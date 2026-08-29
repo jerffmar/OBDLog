@@ -1,4 +1,4 @@
-﻿# Documento de Arquitetura e Planejamento: AutoMetrics (SaaS de Telemetria)
+﻿# Documento de Arquitetura e Planejamento: AutoMetrics (SaaS de Telemetria & GPS)
 
 Este documento detalha o planejamento completo e a infraestrutura em produção da plataforma **AutoMetrics** — um SaaS de telemetria automotiva em tempo real via **Torque Pro**, com API de alto desempenho em **Rust (Axum + Tokio + sqlx + rustls)** e **PostgreSQL 16 Nativo** hospedado em `db.jerffmar.com` (porta padrão `5432`).
 
@@ -6,10 +6,9 @@ Este documento detalha o planejamento completo e a infraestrutura em produção 
 
 ## 1. Visão Geral do Produto
 
-- **Proposta de Valor**: Dashboard web em tempo real e relatórios históricos de sensores automotivos OBD2, voltado para entusiastas automotivos, preparadores, oficinas e donos de frotas leves.
-- **Origem dos Dados**: Aplicativo **Torque Pro** instalado em centrais multimídia Android (como a do Renault Sandero 2012) ou smartphones, utilizando adaptadores Bluetooth/Wi-Fi OBD2 (ELM327) e roteamento de internet via 4G/Wi-Fi.
-- **Modelo de Negócio (MEI)**: Assinatura anual de **R$ 50,00**, sem intermediários tradicionais de pagamento ou taxas de gateways.
-- **Recebimento Web3**: Pagamentos diretos em criptomoedas (foco em **Litecoin/LTC** por taxas irrisórias e confirmação rápida; suporte a ETH e BTC), depositados diretamente na carteira de destino e validados automaticamente via consulta à blockchain pública por **TXID**.
+- **Proposta de Valor**: Cockpit web em tempo real, mapas interativos GPS (com OpenStreetMap nativo e tema escuro sem dependência de chaves de API externas), agregação inteligente de viagens (intervalo < 15 min somadas como uma só) e relatórios de telemetria automotiva.
+- **Origem dos Dados**: Aplicativo **Torque Pro** instalado em centrais multimídia Android ou smartphones, utilizando adaptadores Bluetooth/Wi-Fi OBD2 (ELM327) e GPS integrado.
+- **Modelo de Negócio (MEI)**: Assinatura anual de **R$ 50,00**, com recebimento direto em criptomoedas (**Litecoin/LTC** e outros).
 
 ---
 
@@ -48,14 +47,12 @@ Este documento detalha o planejamento completo e a infraestrutura em produção 
 
 ---
 
-## 3. URLs e Endpoints da Aplicação em Produção
-
-### 3.1 Aplicação Web Principal (`node0.jerffmar.com`)
+## 3. URLs e Recursos em Produção
 
 | URL | Descrição |
 |---|---|
-| **`https://node0.jerffmar.com/login`** | **Tela de Login / Acesso Seguro (E-mail + Device ID)** |
-| **`https://node0.jerffmar.com/dashboard`** | **Dashboard Protegido em Tempo Real (Mostradores & Gráficos)** |
+| **`https://node0.jerffmar.com/login`** | **Tela de Login / Autenticação (E-mail + Device ID)** |
+| **`https://node0.jerffmar.com/dashboard`** | **Cockpit com Navegação Lateral, Mapa GPS Split e Seleção Multi-Viagem** |
 | **`https://node0.jerffmar.com/checkout`** | **Checkout & Ativação de Assinatura Web3 (LTC / Crypto)** |
 | **`https://node0.jerffmar.com/instrucoes`** | **Manual Passo a Passo de Configuração do Torque Pro** |
 | **`https://node0.jerffmar.com/`** | **Landing Page / Apresentação da Plataforma** |
@@ -64,40 +61,15 @@ Este documento detalha o planejamento completo e a infraestrutura em produção 
 
 ---
 
-## 4. Credenciais e Acesso Cadastrado
+## 4. Funcionalidades do Dashboard
 
-* **E-mail de Login**: `jerffson.marinheiro@gmail.com`
-* **Senha / Device ID**: `039c93`
-* **Veículo**: `Sandero 2012 (Renault Sandero 2012)`
-* **Status**: Ativo / Pago (Plano Anual)
-
----
-
-## 5. Como Configurar o Torque Pro no Veículo
-
-No aplicativo **Torque Pro** na central multimídia ou smartphone:
-
-1. Acesse **Configurações (Settings) -> Data Logging & Upload**.
-2. Marque a opção **Log when Torque is started**.
-3. No campo **Webserver URL**, insira:
-   ```text
-   https://node0.jerffmar.com/OBDLog/upload
-   ```
-4. No campo **User Email / ID**, insira seu e-mail:
-   ```text
-   jerffson.marinheiro@gmail.com
-   ```
-5. Em **Select which sensors to log**, selecione os PIDs desejados (RPM, Speed, Coolant Temp, Battery Voltage, Fuel Level, etc.).
-6. Em **File logging interval**, selecione **`1s`** (ou tempo real).
-
----
-
-## 6. Teste com o Simulador de Telemetria
-
-Para enviar dados automotivos simulados utilizando suas credenciais cadastradas:
-
-```powershell
-python scripts\simulador_torque.py --url "https://node0.jerffmar.com/OBDLog/upload" --email jerffson.marinheiro@gmail.com --device 039c93 --interval 1.0
-```
-
-Abra **`https://node0.jerffmar.com/login`**, insira seu login e acesse seu painel exclusivo!
+1. **Navegação Lateral Esquerda**:
+   - Menu vertical fixo com seletor de dispositivos, perfil do usuário e botão de logout.
+2. **Mapa GPS & Trajetos (MapView)**:
+   - Baseado em **OpenStreetMap nativo** com estilização Dark Mode via CSS (sem API key).
+   - Lista lateral de viagens gravadas com **checkboxes para seleção múltipla** e combinação de trajetos em tempo real.
+   - Cálculo dinâmico e soma das distâncias, velocidades médias/máximas e amostras para os trajetos selecionados.
+3. **Agregação Inteligente de Viagens (< 15 minutos)**:
+   - Amostras com intervalo menor que 15 minutos entre si são agrupadas automaticamente na mesma sessão de condução.
+4. **Exportação & Diagnóstico**:
+   - Visualização de dados brutos e exportação de relatórios em CSV.

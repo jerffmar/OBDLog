@@ -11,21 +11,225 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <style>
-        .dashboard-container { max-width: 1440px; margin: 0 auto; padding: 1.5rem; }
-        .dash-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1rem 1.5rem; box-shadow: var(--shadow-md); }
-        .status-pill { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.8rem; border-radius: 9999px; font-size: 0.85rem; font-weight: 600; }
-        .status-pill.online { background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.3); }
-        .status-pill.offline { background: rgba(239, 68, 68, 0.15); color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.3); }
-        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
-        .tab-nav { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; overflow-x: auto; }
-        .tab-btn { background: transparent; border: none; color: var(--text-muted); padding: 0.6rem 1.2rem; border-radius: var(--radius-sm); font-size: 0.95rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s ease; }
-        .tab-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.05); }
-        .tab-btn.active { color: #ffffff; background: var(--primary); box-shadow: 0 0 15px rgba(59, 130, 246, 0.4); }
+        :root {
+            --sidebar-width: 270px;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg-dark);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Lateral Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 100;
+            box-shadow: 2px 0 12px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-brand {
+            padding: 1.5rem 1.25rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .sidebar-brand a {
+            text-decoration: none;
+            color: inherit;
+            font-size: 1.35rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .sidebar-vehicle-box {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.15);
+        }
+        .sidebar-vehicle-box label {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.4rem;
+        }
+
+        .vehicle-selector {
+            width: 100%;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.5rem 0.75rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 1rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            overflow-y: auto;
+        }
+
+        .nav-item-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-md);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            width: 100%;
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+        .nav-item-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .nav-item-btn.active {
+            color: #ffffff;
+            background: var(--primary);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.35);
+        }
+
+        .sidebar-footer {
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .user-info-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .user-info-badge strong {
+            color: var(--text-main);
+        }
+
+        .btn-logout {
+            width: 100%;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #F87171;
+            padding: 0.45rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-logout:hover {
+            background: rgba(239, 68, 68, 0.25);
+            border-color: #EF4444;
+            color: #fff;
+        }
+
+        /* Main Workspace Content */
+        .main-layout {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 1.5rem 2rem;
+            max-width: calc(100vw - var(--sidebar-width));
+            box-sizing: border-box;
+        }
+
+        .top-status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 0.85rem 1.5rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .status-pill.online {
+            background: rgba(16, 185, 129, 0.15);
+            color: #10B981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .status-pill.offline {
+            background: rgba(239, 68, 68, 0.15);
+            color: #EF4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 8px currentColor;
+        }
+
         .tab-content { display: none; }
         .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-        .gauges-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
-        .gauge-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.25rem; text-align: center; position: relative; overflow: hidden; box-shadow: var(--shadow-md); transition: transform 0.2s ease, border-color 0.2s ease; }
+
+        /* Gauges */
+        .gauges-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+        .gauge-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
         .gauge-card:hover { transform: translateY(-2px); border-color: var(--primary); }
         .gauge-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--primary); }
         .gauge-card.danger::before { background: var(--danger); }
@@ -35,35 +239,219 @@
         .gauge-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
         .gauge-value { font-size: 2.25rem; font-weight: 800; font-family: monospace; color: var(--text-main); line-height: 1; margin-bottom: 0.25rem; }
         .gauge-unit { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
+
         .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
         .chart-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.25rem; box-shadow: var(--shadow-md); }
         .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
         .chart-title { font-size: 1.05rem; font-weight: 600; }
-        .map-container { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.25rem; box-shadow: var(--shadow-md); margin-bottom: 2rem; }
-        #map-view { height: 520px; width: 100%; border-radius: var(--radius-md); background: #0f172a; z-index: 1; }
 
-        /* Estilo Dark Mode para OpenStreetMap nativo (Sem Carto, Sem API Key, Sem marcas d'água) */
+        /* Map Split Layout (Sidebar de Viagens + Mapa Leaflet) */
+        .map-split-container {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 1.25rem;
+            align-items: stretch;
+            margin-bottom: 1.5rem;
+        }
+
+        .map-trips-sidebar {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            height: 650px;
+            box-sizing: border-box;
+            box-shadow: var(--shadow-md);
+        }
+
+        .trips-sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .trips-sidebar-header h4 {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .trips-quick-actions {
+            display: flex;
+            gap: 0.4rem;
+            margin-bottom: 0.75rem;
+        }
+        .btn-mini {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 0.25rem 0.5rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-mini:hover {
+            color: var(--text-main);
+            border-color: var(--primary);
+        }
+
+        .trips-scroll-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding-right: 0.25rem;
+        }
+
+        .trip-item-card {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+        .trip-item-card:hover {
+            border-color: var(--primary);
+            background: rgba(59, 130, 246, 0.04);
+        }
+        .trip-item-card.selected {
+            border-color: var(--primary);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .trip-checkbox {
+            margin-top: 0.25rem;
+            width: 16px;
+            height: 16px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .trip-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .trip-item-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .trip-item-meta {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.35rem;
+            line-height: 1.3;
+        }
+        .trip-item-stats {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+        .trip-stat-tag {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .map-main-area {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            height: 650px;
+            box-sizing: border-box;
+            box-shadow: var(--shadow-md);
+        }
+
+        #map-view {
+            flex: 1;
+            width: 100%;
+            border-radius: var(--radius-md);
+            background: #0f172a;
+            z-index: 1;
+        }
+
+        /* Estilo Dark Mode para OpenStreetMap nativo */
         .map-dark-osm .leaflet-tile-pane {
             filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
         }
 
-        .map-controls-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; padding: 0.8rem 1rem; background: var(--bg-dark); border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
-        .timeline-slider { flex: 1; min-width: 200px; cursor: pointer; accent-color: var(--primary); }
-        .stats-badge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-        .stat-badge { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem; text-align: center; }
-        .stat-badge .stat-title { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; }
-        .stat-badge .stat-num { font-size: 1.5rem; font-weight: 800; font-family: monospace; color: var(--primary); margin-top: 0.2rem; }
+        .map-controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+            padding: 0.6rem 1rem;
+            background: var(--bg-dark);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+        }
+        .timeline-slider { flex: 1; min-width: 160px; cursor: pointer; accent-color: var(--primary); }
+
+        .stats-badge-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.85rem;
+            text-align: center;
+        }
+        .stat-badge .stat-title { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
+        .stat-badge .stat-num { font-size: 1.35rem; font-weight: 800; font-family: monospace; color: var(--primary); margin-top: 0.2rem; }
+
         .data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
         .data-table th { background: var(--bg-dark); color: var(--text-muted); padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); font-weight: 600; }
         .data-table td { padding: 0.8rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
         .data-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
-        .vehicle-selector { background: var(--bg-dark); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: var(--radius-sm); font-size: 0.95rem; cursor: pointer; outline: none; }
-        .user-badge { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--bg-dark); border: 1px solid var(--border-color); padding: 0.35rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.85rem; color: var(--text-muted); }
-        .user-badge strong { color: var(--text-main); }
-        .btn-logout { background: transparent; border: 1px solid rgba(239, 68, 68, 0.4); color: #F87171; padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.85rem; cursor: pointer; transition: all 0.2s ease; }
-        .btn-logout:hover { background: rgba(239, 68, 68, 0.15); border-color: #EF4444; }
-        .vehicle-live-marker { width: 18px; height: 18px; background: #3B82F6; border: 3px solid #ffffff; border-radius: 50%; box-shadow: 0 0 15px #3B82F6; animation: pulseMarker 1.5s infinite; }
-        @keyframes pulseMarker { 0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(59, 130, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); } }
+
+        .vehicle-live-marker {
+            width: 18px;
+            height: 18px;
+            background: #3B82F6;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #3B82F6;
+            animation: pulseMarker 1.5s infinite;
+        }
+        @keyframes pulseMarker {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+
+        @media (max-width: 1024px) {
+            .map-split-container { grid-template-columns: 1fr; }
+            .map-trips-sidebar { height: 350px; }
+            .main-layout { margin-left: 0; max-width: 100vw; }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+        }
     </style>
 </head>
 <body>
@@ -79,37 +467,63 @@
             window.location.replace('login.html');
         }
     </script>
-    <div class="dashboard-container">
-        <header class="dash-header">
-            <div style="display: flex; align-items: center; gap: 0.75rem;">
-                <a href="index.html" style="text-decoration: none; color: inherit; font-size: 1.5rem; font-weight: 800;">
-                    <span style="color: var(--primary);">Auto</span>Metrics <span style="font-size: 0.8rem; background: var(--accent); color: #fff; padding: 2px 6px; border-radius: 4px;">PRO</span>
-                </a>
-                <span style="color: var(--text-muted);">/</span>
-                <span id="veiculo-nome" style="font-weight: 600;">Carregando...</span>
+
+    <!-- Sidebar de Navegação na Lateral Esquerda -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <a href="index.html">
+                <span style="color: var(--primary);">Auto</span>Metrics <span style="font-size: 0.75rem; background: var(--accent); color: #fff; padding: 2px 6px; border-radius: 4px;">PRO</span>
+            </a>
+        </div>
+
+        <div class="sidebar-vehicle-box">
+            <label>Dispositivo Conectado</label>
+            <select id="select-veiculos" class="vehicle-selector">
+                <option value="">Carregando...</option>
+            </select>
+        </div>
+
+        <nav class="sidebar-nav">
+            <button class="nav-item-btn active" onclick="switchTab('tab-cockpit')">
+                <span>📡</span> Cockpit Ao Vivo
+            </button>
+            <button class="nav-item-btn" onclick="switchTab('tab-mapa')">
+                <span>🗺️</span> Mapa GPS & Trajetos
+            </button>
+            <button class="nav-item-btn" onclick="switchTab('tab-viagens')">
+                <span>🏁</span> Histórico de Viagens
+            </button>
+            <button class="nav-item-btn" onclick="switchTab('tab-dados')">
+                <span>📋</span> Diagnóstico & Tabela
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-info-badge">
+                <span>👤</span> <strong id="logged-email">usuario</strong>
             </div>
-            <div style="display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap;">
-                <select id="select-veiculos" class="vehicle-selector">
-                    <option value="">Carregando dispositivo...</option>
-                </select>
+            <button class="btn-logout" id="btn-logout" title="Encerrar Sessão">Encerrar Sessão (Sair)</button>
+        </div>
+    </aside>
+
+    <!-- Área Principal de Conteúdo -->
+    <main class="main-layout">
+        <!-- Top Status Bar -->
+        <div class="top-status-bar">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span style="color: var(--text-muted); font-size: 0.9rem;">Veículo Atual:</span>
+                <span id="veiculo-nome" style="font-weight: 700; font-size: 1.1rem; color: var(--primary);">Carregando...</span>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 1rem;">
                 <div id="status-conexao" class="status-pill offline">
                     <span class="status-dot"></span>
                     <span id="status-texto">Desconectado</span>
                 </div>
-                <div class="user-badge">
-                    👤 <strong id="logged-email">usuario</strong>
-                </div>
-                <button class="btn-logout" id="btn-logout" title="Encerrar Sessão">Sair</button>
             </div>
-        </header>
+        </div>
 
-        <nav class="tab-nav">
-            <button class="tab-btn active" onclick="switchTab('tab-cockpit')">📡 Cockpit Ao Vivo</button>
-            <button class="tab-btn" onclick="switchTab('tab-mapa')">🗺️ Mapa GPS & Trajetos</button>
-            <button class="tab-btn" onclick="switchTab('tab-viagens')">🏁 Histórico de Viagens</button>
-            <button class="tab-btn" onclick="switchTab('tab-dados')">📋 Diagnóstico & Tabela</button>
-        </nav>
-
+        <!-- ================= TAB 1: COCKPIT AO VIVO ================= -->
         <div id="tab-cockpit" class="tab-content active">
             <div class="gauges-grid">
                 <div class="gauge-card info">
@@ -176,10 +590,12 @@
             </div>
         </div>
 
+        <!-- ================= TAB 2: MAPA GPS & TRAJETOS COM SELETOR DE VIAGENS ================= -->
         <div id="tab-mapa" class="tab-content">
+            <!-- Estatísticas Consolidadas da Seleção -->
             <div class="stats-badge-grid">
                 <div class="stat-badge">
-                    <div class="stat-title">Distância Total</div>
+                    <div class="stat-title">Distância Total Selecionada</div>
                     <div class="stat-num" id="stat-dist">0.0 km</div>
                 </div>
                 <div class="stat-badge">
@@ -191,38 +607,60 @@
                     <div class="stat-num" id="stat-avg-speed">0 km/h</div>
                 </div>
                 <div class="stat-badge">
-                    <div class="stat-title">Pontos Registrados</div>
+                    <div class="stat-title">Amostras Plotadas</div>
                     <div class="stat-num" id="stat-points">0</div>
                 </div>
             </div>
 
-            <div class="map-container">
-                <div id="map-view" class="map-dark-osm"></div>
-                <div class="map-controls-bar">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <button class="btn btn-primary" id="btn-replay-play" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">▶ Reproduzir</button>
-                        <button class="btn btn-outline" id="btn-replay-reset" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">⏮ Reiniciar</button>
+            <div class="map-split-container">
+                <!-- Painel Lateral de Viagens no Mapa -->
+                <div class="map-trips-sidebar">
+                    <div class="trips-sidebar-header">
+                        <h4>Trajetos Gravados</h4>
+                        <span id="trips-count-badge" style="font-size: 0.75rem; background: rgba(59, 130, 246, 0.2); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-weight: 700;">0 viagens</span>
                     </div>
-                    <input type="range" id="replay-slider" class="timeline-slider" min="0" max="100" value="0">
-                    <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
-                        <span>Ponto: <strong id="replay-current-idx" style="color: var(--text-main);">0/0</strong></span>
-                        <span>•</span>
-                        <span>Horário: <strong id="replay-current-time" style="color: var(--text-main);">--:--:--</strong></span>
+
+                    <div class="trips-quick-actions">
+                        <button class="btn-mini" onclick="selecionarTodasViagens(true)">☑ Marcar Todas</button>
+                        <button class="btn-mini" onclick="selecionarTodasViagens(false)">☐ Desmarcar</button>
+                        <button class="btn-mini" onclick="carregarListaViagensSidebar()" style="margin-left: auto;">🔄</button>
                     </div>
-                    <div style="display: flex; gap: 0.5rem;">
-                        <button class="btn btn-outline" id="btn-toggle-theme" onclick="toggleMapTheme()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🌙/☀️ Tema Mapa</button>
-                        <button class="btn btn-outline" onclick="carregarRotaGPS()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🔄 Atualizar Rota</button>
+
+                    <div class="trips-scroll-list" id="map-trips-list">
+                        <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 2rem 0;">Carregando viagens...</div>
+                    </div>
+                </div>
+
+                <!-- Área do Mapa e Replay -->
+                <div class="map-main-area">
+                    <div id="map-view" class="map-dark-osm"></div>
+                    <div class="map-controls-bar">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <button class="btn btn-primary" id="btn-replay-play" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">▶ Reproduzir</button>
+                            <button class="btn btn-outline" id="btn-replay-reset" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">⏮ Reiniciar</button>
+                        </div>
+                        <input type="range" id="replay-slider" class="timeline-slider" min="0" max="100" value="0">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                            <span>Ponto: <strong id="replay-current-idx" style="color: var(--text-main);">0/0</strong></span>
+                            <span>•</span>
+                            <span>Horário: <strong id="replay-current-time" style="color: var(--text-main);">--:--:--</strong></span>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button class="btn btn-outline" onclick="toggleMapTheme()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🌙/☀️ Tema</button>
+                            <button class="btn btn-outline" onclick="atualizarRotasSelecionadas()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🔄 Atualizar</button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
+        <!-- ================= TAB 3: HISTÓRICO DE VIAGENS TABULAR ================= -->
         <div id="tab-viagens" class="tab-content">
             <div class="card" style="padding: 1.5rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
                     <div>
                         <h3 style="margin-bottom: 0.2rem;">Sessões de Condução Consolidadas</h3>
-                        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Viagens com intervalos menores que 15 minutos são automaticamente somadas.</p>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Viagens com intervalos menores que 15 minutos são somadas automaticamente.</p>
                     </div>
                     <button class="btn btn-primary" onclick="carregarViagens()" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">Atualizar Lista</button>
                 </div>
@@ -249,6 +687,7 @@
             </div>
         </div>
 
+        <!-- ================= TAB 4: DIAGNÓSTICO & TABELA ================= -->
         <div id="tab-dados" class="tab-content">
             <div class="card" style="padding: 1.5rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
@@ -281,7 +720,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script>
         const API_URL = (window.location.protocol === 'file:' || window.location.hostname === 'localhost')
@@ -297,12 +736,19 @@
         let chartRpmSpeed, chartTempVolt;
         let mapInstance = null;
         let mapVehicleMarker = null;
-        let mapPathPolyline = null;
-        let rotaGpsPontos = [];
+        let mapLayerGroup = null;
+        let viagensDisponiveis = [];
+        let rotasSelecionadasIds = new Set();
+        let pontosConsolidadosMapa = [];
         let replayIndex = 0;
         let replayInterval = null;
         let historicoCompletoPontos = [];
         const maxDataPoints = 30;
+
+        const TRIP_COLORS = [
+            '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', 
+            '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1'
+        ];
 
         document.getElementById('btn-logout').addEventListener('click', () => {
             sessionStorage.removeItem('autometrics_session');
@@ -311,10 +757,10 @@
         });
 
         function switchTab(tabId) {
-            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.nav-item-btn').forEach(btn => btn.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
 
-            const activeBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick').includes(tabId));
+            const activeBtn = Array.from(document.querySelectorAll('.nav-item-btn')).find(b => b.getAttribute('onclick').includes(tabId));
             if (activeBtn) activeBtn.classList.add('active');
 
             const content = document.getElementById(tabId);
@@ -327,7 +773,7 @@
                     } else {
                         inicializarMapaGPS();
                     }
-                    carregarRotaGPS();
+                    carregarListaViagensSidebar();
                 }, 100);
             } else if (tabId === 'tab-viagens') {
                 carregarViagens();
@@ -382,17 +828,17 @@
             });
         }
 
-        // Inicialização do Mapa Leaflet usando OpenStreetMap 100% puro com tema escuro via CSS
         function inicializarMapaGPS() {
             if (mapInstance) return;
 
             mapInstance = L.map('map-view').setView([-23.55052, -46.633308], 13);
 
-            // OpenStreetMap Oficial (Gratuito, sem necessidade de API Key)
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                attribution: '&copy; OpenStreetMap contributors',
                 maxZoom: 19
             }).addTo(mapInstance);
+
+            mapLayerGroup = L.layerGroup().addTo(mapInstance);
 
             const carIcon = L.divIcon({
                 className: 'custom-car-icon',
@@ -402,7 +848,6 @@
             });
 
             mapVehicleMarker = L.marker([-23.55052, -46.633308], { icon: carIcon }).addTo(mapInstance);
-            mapPathPolyline = L.polyline([], { color: '#3B82F6', weight: 5, opacity: 0.85 }).addTo(mapInstance);
         }
 
         function toggleMapTheme() {
@@ -410,69 +855,189 @@
             mapEl.classList.toggle('map-dark-osm');
         }
 
-        async function carregarRotaGPS(sessionId = null) {
+        // Carregar Viagens para a Sidebar Lateral do Mapa
+        async function carregarListaViagensSidebar() {
             if (!veiculoAtual) return;
             try {
-                let url = `${API_URL}/api/veiculos/${veiculoAtual}/rota`;
-                if (sessionId) url += `?session_id=${encodeURIComponent(sessionId)}`;
-
-                const res = await fetch(url);
+                const res = await fetch(`${API_URL}/api/veiculos/${veiculoAtual}/viagens`);
                 if (res.ok) {
-                    rotaGpsPontos = await res.json();
-                    renderizarRotaNoMapa(rotaGpsPontos);
+                    viagensDisponiveis = await res.json();
+                    renderizarSidebarViagens(viagensDisponiveis);
                 }
             } catch(e) {
-                console.error("Erro ao carregar rota:", e);
+                console.error("Erro ao listar viagens na sidebar:", e);
             }
         }
 
-        function renderizarRotaNoMapa(pontos) {
-            if (!mapInstance || !pontos || pontos.length === 0) return;
+        function renderizarSidebarViagens(viagens) {
+            const container = document.getElementById('map-trips-list');
+            const countBadge = document.getElementById('trips-count-badge');
+            container.innerHTML = '';
+            countBadge.innerText = `${viagens.length} ${viagens.length === 1 ? 'viagem' : 'viagens'}`;
 
-            const latLngs = [];
-            let maxSpeed = 0;
-            let sumSpeed = 0;
+            if (viagens.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 2rem 0;">Nenhuma viagem registrada ainda.</div>';
+                return;
+            }
 
-            pontos.forEach(p => {
-                if (p.latitude != null && p.longitude != null) {
-                    latLngs.push([p.latitude, p.longitude]);
-                    const spd = p.speed || 0;
-                    if (spd > maxSpeed) maxSpeed = spd;
-                    sumSpeed += spd;
-                }
+            // Seleciona a mais recente por padrão se nenhuma estiver selecionada
+            if (rotasSelecionadasIds.size === 0 && viagens.length > 0) {
+                rotasSelecionadasIds.add(viagens[0].session_id);
+            }
+
+            viagens.forEach((v, idx) => {
+                const color = TRIP_COLORS[idx % TRIP_COLORS.length];
+                const isSelected = rotasSelecionadasIds.has(v.session_id);
+                const card = document.createElement('div');
+                card.className = `trip-item-card ${isSelected ? 'selected' : ''}`;
+                card.id = `trip-card-${v.session_id}`;
+
+                const dataInicio = v.inicio_viagem ? new Date(v.inicio_viagem).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '--';
+                const duracao = v.duracao_minutos != null ? `${v.duracao_minutos.toFixed(1)} min` : '--';
+                const velMax = v.vel_max_kmh != null ? `${Math.round(v.vel_max_kmh)} km/h` : '--';
+
+                card.innerHTML = `
+                    <input type="checkbox" class="trip-checkbox" id="chk-${v.session_id}" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleSelecaoViagem('${v.session_id}')">
+                    <div class="trip-item-info" onclick="toggleSelecaoViagem('${v.session_id}')">
+                        <div class="trip-item-title">
+                            <span style="display: flex; align-items: center; gap: 0.4rem;">
+                                <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${color};"></span>
+                                ${v.session_id}
+                            </span>
+                            <span style="font-size: 0.75rem; color: #F59E0B;">${velMax}</span>
+                        </div>
+                        <div class="trip-item-meta">
+                            📅 ${dataInicio} • ⏱️ ${duracao}
+                        </div>
+                        <div class="trip-item-stats">
+                            <span class="trip-stat-tag">📍 ${v.total_amostras || 0} pts</span>
+                            <span class="trip-stat-tag">🌡️ ${v.temp_max_celsius != null ? v.temp_max_celsius.toFixed(0) + '°C' : '--'}</span>
+                            <span class="trip-stat-tag">⚡ ${v.rpm_maximo != null ? Math.round(v.rpm_maximo) + ' rpm' : '--'}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
             });
 
-            if (latLngs.length === 0) return;
+            atualizarRotasSelecionadas();
+        }
 
-            mapPathPolyline.setLatLngs(latLngs);
+        function toggleSelecaoViagem(sessionId) {
+            if (rotasSelecionadasIds.has(sessionId)) {
+                rotasSelecionadasIds.delete(sessionId);
+            } else {
+                rotasSelecionadasIds.add(sessionId);
+            }
 
-            const lastPoint = pontos[pontos.length - 1];
-            mapVehicleMarker.setLatLng([lastPoint.latitude, lastPoint.longitude]);
-            mapVehicleMarker.bindPopup(`
-                <strong>${veiculoAtual}</strong><br>
-                Velocidade: <strong>${Math.round(lastPoint.speed || 0)} km/h</strong><br>
-                RPM: <strong>${Math.round(lastPoint.rpm || 0)}</strong><br>
-                Temp: <strong>${(lastPoint.coolant_temp || 0).toFixed(1)} °C</strong><br>
-                Bateria: <strong>${(lastPoint.voltage || 0).toFixed(2)} V</strong>
-            `);
+            // Atualiza checkbox e classe visual do card
+            const chk = document.getElementById(`chk-${sessionId}`);
+            if (chk) chk.checked = rotasSelecionadasIds.has(sessionId);
 
-            mapInstance.fitBounds(mapPathPolyline.getBounds(), { padding: [40, 40] });
+            const card = document.getElementById(`trip-card-${sessionId}`);
+            if (card) {
+                if (rotasSelecionadasIds.has(sessionId)) card.classList.add('selected');
+                else card.classList.remove('selected');
+            }
 
-            document.getElementById('stat-points').innerText = pontos.length;
+            atualizarRotasSelecionadas();
+        }
+
+        function selecionarTodasViagens(marcar) {
+            rotasSelecionadasIds.clear();
+            if (marcar) {
+                viagensDisponiveis.forEach(v => rotasSelecionadasIds.add(v.session_id));
+            }
+            renderizarSidebarViagens(viagensDisponiveis);
+        }
+
+        // Buscar e Renderizar Multiplas Rotas Selecionadas no Mapa
+        async function atualizarRotasSelecionadas() {
+            if (!mapInstance || !mapLayerGroup) return;
+            mapLayerGroup.clearLayers();
+
+            if (rotasSelecionadasIds.size === 0) {
+                document.getElementById('stat-dist').innerText = '0.0 km';
+                document.getElementById('stat-max-speed').innerText = '0 km/h';
+                document.getElementById('stat-avg-speed').innerText = '0 km/h';
+                document.getElementById('stat-points').innerText = '0';
+                pontosConsolidadosMapa = [];
+                return;
+            }
+
+            let allPoints = [];
+            let maxSpeed = 0;
+            let sumSpeed = 0;
+            let boundsArray = [];
+
+            let tripIdx = 0;
+            for (const sessionId of rotasSelecionadasIds) {
+                try {
+                    const res = await fetch(`${API_URL}/api/veiculos/${veiculoAtual}/rota?session_id=${encodeURIComponent(sessionId)}`);
+                    if (res.ok) {
+                        const pontos = await res.json();
+                        if (pontos.length > 0) {
+                            const color = TRIP_COLORS[tripIdx % TRIP_COLORS.length];
+                            const latLngs = [];
+
+                            pontos.forEach(p => {
+                                if (p.latitude != null && p.longitude != null) {
+                                    latLngs.push([p.latitude, p.longitude]);
+                                    boundsArray.push([p.latitude, p.longitude]);
+                                    const spd = p.speed || 0;
+                                    if (spd > maxSpeed) maxSpeed = spd;
+                                    sumSpeed += spd;
+                                    allPoints.push(p);
+                                }
+                            });
+
+                            if (latLngs.length > 0) {
+                                const poly = L.polyline(latLngs, { color: color, weight: 5, opacity: 0.85 });
+                                poly.bindPopup(`<strong>${sessionId}</strong><br>Pontos: ${pontos.length}<br>Início: ${new Date(pontos[0].timestamp).toLocaleTimeString()}`);
+                                mapLayerGroup.addLayer(poly);
+                            }
+                        }
+                    }
+                } catch(e) {
+                    console.error("Erro ao buscar rota:", e);
+                }
+                tripIdx++;
+            }
+
+            pontosConsolidadosMapa = allPoints.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
+            if (boundsArray.length > 0) {
+                mapInstance.fitBounds(L.latLngBounds(boundsArray), { padding: [30, 30] });
+
+                const lastPoint = pontosConsolidadosMapa[pontosConsolidadosMapa.length - 1];
+                mapVehicleMarker.setLatLng([lastPoint.latitude, lastPoint.longitude]);
+                mapVehicleMarker.bindPopup(`
+                    <strong>${veiculoAtual}</strong><br>
+                    Velocidade: <strong>${Math.round(lastPoint.speed || 0)} km/h</strong><br>
+                    RPM: <strong>${Math.round(lastPoint.rpm || 0)}</strong><br>
+                    Temp: <strong>${(lastPoint.coolant_temp || 0).toFixed(1)} °C</strong><br>
+                    Bateria: <strong>${(lastPoint.voltage || 0).toFixed(2)} V</strong>
+                `);
+            }
+
+            // Atualiza Badges de Estatística
+            document.getElementById('stat-points').innerText = pontosConsolidadosMapa.length;
             document.getElementById('stat-max-speed').innerText = `${Math.round(maxSpeed)} km/h`;
-            document.getElementById('stat-avg-speed').innerText = `${Math.round(sumSpeed / pontos.length)} km/h`;
+            document.getElementById('stat-avg-speed').innerText = pontosConsolidadosMapa.length > 0 ? `${Math.round(sumSpeed / pontosConsolidadosMapa.length)} km/h` : '0 km/h';
 
             let totalKm = 0;
-            for (let i = 1; i < latLngs.length; i++) {
-                totalKm += calcularDistanciaKm(latLngs[i-1][0], latLngs[i-1][1], latLngs[i][0], latLngs[i][1]);
+            for (let i = 1; i < boundsArray.length; i++) {
+                totalKm += calcularDistanciaKm(boundsArray[i-1][0], boundsArray[i-1][1], boundsArray[i][0], boundsArray[i][1]);
             }
             document.getElementById('stat-dist').innerText = `${totalKm.toFixed(1)} km`;
 
+            // Configurar Slider de Replay
             const slider = document.getElementById('replay-slider');
-            slider.max = pontos.length - 1;
-            slider.value = pontos.length - 1;
-            document.getElementById('replay-current-idx').innerText = `${pontos.length}/${pontos.length}`;
-            document.getElementById('replay-current-time').innerText = new Date(lastPoint.timestamp).toLocaleTimeString();
+            slider.max = Math.max(0, pontosConsolidadosMapa.length - 1);
+            slider.value = Math.max(0, pontosConsolidadosMapa.length - 1);
+            document.getElementById('replay-current-idx').innerText = `${pontosConsolidadosMapa.length}/${pontosConsolidadosMapa.length}`;
+            if (pontosConsolidadosMapa.length > 0) {
+                document.getElementById('replay-current-time').innerText = new Date(pontosConsolidadosMapa[pontosConsolidadosMapa.length - 1].timestamp).toLocaleTimeString();
+            }
         }
 
         function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
@@ -485,6 +1050,7 @@
             return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
         }
 
+        // Replay Controls
         const btnPlay = document.getElementById('btn-replay-play');
         btnPlay.addEventListener('click', () => {
             if (replayInterval) {
@@ -493,13 +1059,13 @@
                 btnPlay.innerText = '▶ Reproduzir';
             } else {
                 btnPlay.innerText = '⏸ Pausar';
-                if (replayIndex >= rotaGpsPontos.length - 1) replayIndex = 0;
+                if (replayIndex >= pontosConsolidadosMapa.length - 1) replayIndex = 0;
                 replayInterval = setInterval(() => {
-                    if (replayIndex < rotaGpsPontos.length) {
-                        const pt = rotaGpsPontos[replayIndex];
+                    if (replayIndex < pontosConsolidadosMapa.length) {
+                        const pt = pontosConsolidadosMapa[replayIndex];
                         mapVehicleMarker.setLatLng([pt.latitude, pt.longitude]);
                         document.getElementById('replay-slider').value = replayIndex;
-                        document.getElementById('replay-current-idx').innerText = `${replayIndex + 1}/${rotaGpsPontos.length}`;
+                        document.getElementById('replay-current-idx').innerText = `${replayIndex + 1}/${pontosConsolidadosMapa.length}`;
                         document.getElementById('replay-current-time').innerText = new Date(pt.timestamp).toLocaleTimeString();
                         replayIndex++;
                     } else {
@@ -514,26 +1080,27 @@
         document.getElementById('btn-replay-reset').addEventListener('click', () => {
             if (replayInterval) { clearInterval(replayInterval); replayInterval = null; btnPlay.innerText = '▶ Reproduzir'; }
             replayIndex = 0;
-            if (rotaGpsPontos.length > 0) {
-                const pt = rotaGpsPontos[0];
+            if (pontosConsolidadosMapa.length > 0) {
+                const pt = pontosConsolidadosMapa[0];
                 mapVehicleMarker.setLatLng([pt.latitude, pt.longitude]);
                 document.getElementById('replay-slider').value = 0;
-                document.getElementById('replay-current-idx').innerText = `1/${rotaGpsPontos.length}`;
+                document.getElementById('replay-current-idx').innerText = `1/${pontosConsolidadosMapa.length}`;
                 document.getElementById('replay-current-time').innerText = new Date(pt.timestamp).toLocaleTimeString();
             }
         });
 
         document.getElementById('replay-slider').addEventListener('input', (e) => {
             const idx = parseInt(e.target.value);
-            if (rotaGpsPontos[idx]) {
-                const pt = rotaGpsPontos[idx];
+            if (pontosConsolidadosMapa[idx]) {
+                const pt = pontosConsolidadosMapa[idx];
                 mapVehicleMarker.setLatLng([pt.latitude, pt.longitude]);
-                document.getElementById('replay-current-idx').innerText = `${idx + 1}/${rotaGpsPontos.length}`;
+                document.getElementById('replay-current-idx').innerText = `${idx + 1}/${pontosConsolidadosMapa.length}`;
                 document.getElementById('replay-current-time').innerText = new Date(pt.timestamp).toLocaleTimeString();
                 replayIndex = idx;
             }
         });
 
+        // Carregar Viagens na Tabela Tradicional
         async function carregarViagens() {
             if (!veiculoAtual) return;
             try {
@@ -567,7 +1134,7 @@
                             <td>${rpmMax}</td>
                             <td>${tempMax}</td>
                             <td>
-                                <button class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;" onclick="carregarViagemNoMapa('${v.session_id}')">🗺️ Ver Rota</button>
+                                <button class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;" onclick="carregarViagemNoMapa('${v.session_id}')">🗺️ Ver no Mapa</button>
                             </td>
                         `;
                         tbody.appendChild(tr);
@@ -579,8 +1146,9 @@
         }
 
         function carregarViagemNoMapa(sessionId) {
+            rotasSelecionadasIds.clear();
+            rotasSelecionadasIds.add(sessionId);
             switchTab('tab-mapa');
-            carregarRotaGPS(sessionId);
         }
 
         async function carregarHistoricoTabela() {
@@ -723,7 +1291,7 @@
                     if (veiculos.length === 0) {
                         const opt = document.createElement('option');
                         opt.value = currentUser.device_id;
-                        opt.innerText = `${currentUser.device_id} (Aguardando Dados)`;
+                        opt.innerText = `${currentUser.device_id} (Aguardando)`;
                         select.appendChild(opt);
                         veiculoAtual = currentUser.device_id;
                         document.getElementById('veiculo-nome').innerText = currentUser.device_id;
@@ -747,7 +1315,8 @@
             veiculoAtual = e.target.value;
             const selectedText = e.target.options[e.target.selectedIndex].text;
             document.getElementById('veiculo-nome').innerText = selectedText;
-            carregarRotaGPS();
+            rotasSelecionadasIds.clear();
+            carregarListaViagensSidebar();
             carregarViagens();
         });
 
