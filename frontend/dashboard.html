@@ -1,0 +1,246 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard em Tempo Real — AutoMetrics</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="bg-glow bg-glow-1"></div>
+
+    <nav>
+        <a href="index.html" class="logo">
+            <div class="logo-icon">⚡</div>
+            <span>AutoMetrics Telemetry</span>
+        </a>
+        <div class="nav-links">
+            <span id="conn-status" class="status-pill status-offline"><span class="status-dot"></span> Aguardando Dados</span>
+            <a href="instrucoes.html">Configurar Torque</a>
+            <a href="index.html">Sair</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
+            <div>
+                <div class="badge" style="margin-bottom: 0.5rem;">Veículo Conectado</div>
+                <h1 style="font-size: 2rem; font-weight: 800;" id="vehicle-name">Renault Sandero 2012 (TEST_DEVICE_001)</h1>
+                <p style="color: var(--text-muted); font-size: 0.9rem;" id="last-update">Última atualização: --</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <select id="device-select" style="background: var(--bg-card); color: #fff; border: 1px solid var(--border-color); padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.9rem;">
+                    <option value="SANDERO_2012_TEST">SANDERO_2012_TEST</option>
+                    <option value="TEST_DEVICE_001">TEST_DEVICE_001</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- Mostradores / Gauges -->
+        <section class="dashboard-grid">
+            <div class="gauge-card">
+                <div class="gauge-title">Rotação do Motor</div>
+                <div class="gauge-value" id="val-rpm" style="color: #a78bfa;">0</div>
+                <div class="gauge-unit">RPM</div>
+            </div>
+            <div class="gauge-card">
+                <div class="gauge-title">Velocidade</div>
+                <div class="gauge-value" id="val-speed" style="color: #38bdf8;">0</div>
+                <div class="gauge-unit">km/h</div>
+            </div>
+            <div class="gauge-card">
+                <div class="gauge-title">Temperatura Arrefecimento</div>
+                <div class="gauge-value" id="val-temp" style="color: #34d399;">--</div>
+                <div class="gauge-unit">°C</div>
+            </div>
+            <div class="gauge-card">
+                <div class="gauge-title">Tensão da Bateria</div>
+                <div class="gauge-value" id="val-voltage" style="color: #fbbf24;">--</div>
+                <div class="gauge-unit">Volts</div>
+            </div>
+            <div class="gauge-card">
+                <div class="gauge-title">Nível Combustível</div>
+                <div class="gauge-value" id="val-fuel" style="color: #f472b6;">--</div>
+                <div class="gauge-unit">%</div>
+            </div>
+        </section>
+
+        <!-- Gráfico Temporal -->
+        <section class="card" style="margin-bottom: 2rem;">
+            <h3 style="margin-bottom: 1rem;">Telemetria em Tempo Real (RPM x Velocidade)</h3>
+            <div style="height: 320px; width: 100%;">
+                <canvas id="telemetryChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Resumo de Viagens -->
+        <section class="card">
+            <h3 style="margin-bottom: 1rem;">Histórico de Viagens (PostgreSQL)</h3>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
+                            <th style="padding: 0.75rem;">Sessão</th>
+                            <th style="padding: 0.75rem;">Início</th>
+                            <th style="padding: 0.75rem;">Duração</th>
+                            <th style="padding: 0.75rem;">Vel. Média</th>
+                            <th style="padding: 0.75rem;">Vel. Máx</th>
+                            <th style="padding: 0.75rem;">Temp. Pico</th>
+                            <th style="padding: 0.75rem;">Amostras</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trips-tbody">
+                        <tr>
+                            <td colspan="7" style="padding: 1.5rem; text-align: center; color: var(--text-muted);">Nenhuma viagem registrada ainda. Inicie o simulador ou conecte o Torque Pro.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        let chart;
+        const maxPoints = 30;
+        const timestamps = [];
+        const rpmData = [];
+        const speedData = [];
+
+        function initChart() {
+            const ctx = document.getElementById('telemetryChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timestamps,
+                    datasets: [
+                        {
+                            label: 'RPM',
+                            data: rpmData,
+                            borderColor: '#a78bfa',
+                            backgroundColor: 'rgba(167, 139, 250, 0.1)',
+                            borderWidth: 2,
+                            yAxisID: 'yRPM',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'Velocidade (km/h)',
+                            data: speedData,
+                            borderColor: '#38bdf8',
+                            backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                            borderWidth: 2,
+                            yAxisID: 'ySpeed',
+                            tension: 0.3,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#64748b' }
+                        },
+                        yRPM: {
+                            type: 'linear',
+                            position: 'left',
+                            min: 0,
+                            max: 7000,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#a78bfa' }
+                        },
+                        ySpeed: {
+                            type: 'linear',
+                            position: 'right',
+                            min: 0,
+                            max: 200,
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#38bdf8' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1' } }
+                    }
+                }
+            });
+        }
+
+        async function pollTelemetry() {
+            const deviceId = document.getElementById('device-select').value;
+            try {
+                const res = await fetch(`${API_URL}/api/telemetria/veiculos/${deviceId}/ultimo`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data) {
+                        document.getElementById('conn-status').className = 'status-pill status-online';
+                        document.getElementById('conn-status').innerHTML = '<span class="status-dot"></span> Online (Transmitindo)';
+
+                        document.getElementById('val-rpm').innerText = Math.round(data.rpm || 0);
+                        document.getElementById('val-speed').innerText = Math.round(data.speed || 0);
+                        document.getElementById('val-temp').innerText = (data.coolant_temp || 0).toFixed(1);
+                        document.getElementById('val-voltage').innerText = (data.voltage || 0).toFixed(2);
+                        document.getElementById('val-fuel').innerText = Math.round(data.fuel_level || 0);
+
+                        const nowStr = new Date(data.ultimo_contato).toLocaleTimeString();
+                        document.getElementById('last-update').innerText = `Última atualização: ${nowStr}`;
+
+                        // Atualizar gráfico
+                        timestamps.push(nowStr);
+                        rpmData.push(data.rpm || 0);
+                        speedData.push(data.speed || 0);
+
+                        if (timestamps.length > maxPoints) {
+                            timestamps.shift();
+                            rpmData.shift();
+                            speedData.shift();
+                        }
+                        chart.update();
+                    }
+                }
+            } catch (e) {
+                document.getElementById('conn-status').className = 'status-pill status-offline';
+                document.getElementById('conn-status').innerHTML = '<span class="status-dot"></span> Offline';
+            }
+        }
+
+        async function loadTrips() {
+            const deviceId = document.getElementById('device-select').value;
+            try {
+                const res = await fetch(`${API_URL}/api/telemetria/veiculos/${deviceId}/viagens`);
+                if (res.ok) {
+                    const trips = await res.json();
+                    const tbody = document.getElementById('trips-tbody');
+                    if (trips.length > 0) {
+                        tbody.innerHTML = trips.map(t => `
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                <td style="padding: 0.75rem; font-family: monospace; color: #38bdf8;">${t.session_id || 'Sessão'}</td>
+                                <td style="padding: 0.75rem;">${new Date(t.inicio_viagem).toLocaleString()}</td>
+                                <td style="padding: 0.75rem;">${t.duracao_minutos} min</td>
+                                <td style="padding: 0.75rem;">${t.vel_media_kmh} km/h</td>
+                                <td style="padding: 0.75rem;">${t.vel_max_kmh} km/h</td>
+                                <td style="padding: 0.75rem;">${t.temp_max_celsius} °C</td>
+                                <td style="padding: 0.75rem;">${t.total_amostras}</td>
+                            </tr>
+                        `).join('');
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        initChart();
+        setInterval(pollTelemetry, 1000);
+        setInterval(loadTrips, 10000);
+        loadTrips();
+    </script>
+</body>
+</html>

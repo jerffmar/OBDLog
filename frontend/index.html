@@ -1,0 +1,88 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoMetrics — Telemetria Automotiva em Tempo Real</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <nav>
+        <a href="index.html" class="logo">
+            <div class="logo-icon">⚡</div>
+            <span>AutoMetrics</span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html#recursos">Recursos</a>
+            <a href="index.html#precos">Preços</a>
+            <a href="instrucoes.html">Como Configurar</a>
+            <a href="dashboard.html">Dashboard Demo</a>
+            <a href="checkout.html" class="btn btn-primary">Assinar por R$ 50/ano</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero">
+            <div class="badge">SaaS de Telemetria OBD2 + Web3</div>
+            <h1>Monitore seu carro em <span>tempo real</span> com precisão de pista</h1>
+            <p>Conecte o Torque Pro da sua central multimídia ou celular diretamente na nuvem. Histórico ilimitado de sensores, gráficos em tempo real e relatórios de viagem por apenas R$ 50/ano.</p>
+            <div style="display: flex; gap: 1rem; justify-content: center; align-items: center;">
+                <a href="checkout.html" class="btn btn-primary" style="padding: 0.9rem 1.8rem; font-size: 1.1rem;">Começar Agora — R$ 50,00</a>
+                <a href="dashboard.html" class="btn btn-secondary" style="padding: 0.9rem 1.8rem; font-size: 1.1rem;">Ver Dashboard ao Vivo</a>
+            </div>
+        </section>
+
+        <section id="recursos" class="features-grid">
+            <div class="card">
+                <div class="card-icon">📊</div>
+                <h3>Telemetria Completa</h3>
+                <p>Monitore RPM, velocidade, temperatura do motor, voltagem da bateria, pressão de admissão, mistura e consumo instantâneo em tempo real.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">⚡</div>
+                <h3>Integração com Torque Pro</h3>
+                <p>Funciona nativamente com o app Torque Pro instalado na central multimídia do seu carro (como Renault Sandero) ou celular Android.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">🗺️</div>
+                <h3>Histórico de Viagens & GPS</h3>
+                <p>Cada partida vira uma sessão gravada com velocidade média, temperatura de pico, mapas com traçado de GPS e consumo total.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">🔒</div>
+                <h3>Pagamento Web3 Direto</h3>
+                <p>Pague em Litecoin (LTC) com taxas centavos e ativação automática via leitura de blockchain por TXID. Sem intermediários.</p>
+            </div>
+        </section>
+
+        <section id="precos" class="pricing-section">
+            <div class="badge">Plano Único & Transparente</div>
+            <h2>Tudo o que você precisa para o seu carro</h2>
+            <div class="pricing-card">
+                <h3>Plano Anual AutoMetrics</h3>
+                <div class="price">R$ 50<span> / ano</span></div>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">Menos de R$ 4,20 por mês. Sem renovação automática surpresa.</p>
+                <ul class="feature-list">
+                    <li>Envios ilimitados de telemetria OBD2</li>
+                    <li>Dashboards em tempo real de alta frequência</li>
+                    <li>Histórico de 365 dias armazenado no PostgreSQL</li>
+                    <li>Relatórios automáticos de cada viagem</li>
+                    <li>Suporte a múltiplos veículos por conta</li>
+                    <li>Ativação instantânea via Litecoin (LTC)</li>
+                </ul>
+                <a href="checkout.html" class="btn btn-primary" style="width: 100%; padding: 0.9rem;">Assinar via Cripto (R$ 50)</a>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 AutoMetrics (jerffmar.com) — Telemetria Automotiva Inteligente.</p>
+    </footer>
+</body>
+</html>
