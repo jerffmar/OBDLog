@@ -1,143 +1,338 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard em Tempo Real — AutoMetrics</title>
+    <title>AutoMetrics Pro — Cockpit de Telemetria & GPS</title>
     <link rel="stylesheet" href="styles.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Leaflet.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <style>
+        .dashboard-container { max-width: 1440px; margin: 0 auto; padding: 1.5rem; }
+        .dash-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1rem 1.5rem; box-shadow: var(--shadow-md); }
+        .status-pill { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.8rem; border-radius: 9999px; font-size: 0.85rem; font-weight: 600; }
+        .status-pill.online { background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .status-pill.offline { background: rgba(239, 68, 68, 0.15); color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+        .tab-nav { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; overflow-x: auto; }
+        .tab-btn { background: transparent; border: none; color: var(--text-muted); padding: 0.6rem 1.2rem; border-radius: var(--radius-sm); font-size: 0.95rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s ease; }
+        .tab-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.05); }
+        .tab-btn.active { color: #ffffff; background: var(--primary); box-shadow: 0 0 15px rgba(59, 130, 246, 0.4); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .gauges-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+        .gauge-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.25rem; text-align: center; position: relative; overflow: hidden; box-shadow: var(--shadow-md); transition: transform 0.2s ease, border-color 0.2s ease; }
+        .gauge-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+        .gauge-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--primary); }
+        .gauge-card.danger::before { background: var(--danger); }
+        .gauge-card.warning::before { background: var(--warning); }
+        .gauge-card.info::before { background: var(--info); }
+        .gauge-card.success::before { background: var(--success); }
+        .gauge-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+        .gauge-value { font-size: 2.25rem; font-weight: 800; font-family: monospace; color: var(--text-main); line-height: 1; margin-bottom: 0.25rem; }
+        .gauge-unit { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .chart-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.25rem; box-shadow: var(--shadow-md); }
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .chart-title { font-size: 1.05rem; font-weight: 600; }
+        .map-container { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.25rem; box-shadow: var(--shadow-md); margin-bottom: 2rem; }
+        #map-view { height: 520px; width: 100%; border-radius: var(--radius-md); background: #111827; z-index: 1; }
+        .map-controls-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; padding: 0.8rem 1rem; background: var(--bg-dark); border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
+        .timeline-slider { flex: 1; min-width: 200px; cursor: pointer; accent-color: var(--primary); }
+        .stats-badge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-badge { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem; text-align: center; }
+        .stat-badge .stat-title { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; }
+        .stat-badge .stat-num { font-size: 1.5rem; font-weight: 800; font-family: monospace; color: var(--primary); margin-top: 0.2rem; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+        .data-table th { background: var(--bg-dark); color: var(--text-muted); padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); font-weight: 600; }
+        .data-table td { padding: 0.8rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .data-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
+        .vehicle-selector { background: var(--bg-dark); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: var(--radius-sm); font-size: 0.95rem; cursor: pointer; outline: none; }
+        .user-badge { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--bg-dark); border: 1px solid var(--border-color); padding: 0.35rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.85rem; color: var(--text-muted); }
+        .user-badge strong { color: var(--text-main); }
+        .btn-logout { background: transparent; border: 1px solid rgba(239, 68, 68, 0.4); color: #F87171; padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.85rem; cursor: pointer; transition: all 0.2s ease; }
+        .btn-logout:hover { background: rgba(239, 68, 68, 0.15); border-color: #EF4444; }
+        .vehicle-live-marker { width: 18px; height: 18px; background: #3B82F6; border: 3px solid #ffffff; border-radius: 50%; box-shadow: 0 0 15px #3B82F6; animation: pulseMarker 1.5s infinite; }
+        @keyframes pulseMarker { 0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(59, 130, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); } }
+    </style>
 </head>
 <body>
-    <div class="bg-glow bg-glow-1"></div>
-
-    <nav>
-        <a href="index.html" class="logo">
-            <div class="logo-icon">⚡</div>
-            <span>AutoMetrics Telemetry</span>
-        </a>
-        <div class="nav-links">
-            <span id="conn-status" class="status-pill status-offline"><span class="status-dot"></span> Aguardando Dados</span>
-            <a href="instrucoes.html">Configurar Torque</a>
-            <a href="index.html">Sair</a>
-        </div>
-    </nav>
-
-    <main class="container">
-        <header style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
-            <div>
-                <div class="badge" style="margin-bottom: 0.5rem;">Veículo Conectado</div>
-                <h1 style="font-size: 2rem; font-weight: 800;" id="vehicle-name">Renault Sandero 2012 (TEST_DEVICE_001)</h1>
-                <p style="color: var(--text-muted); font-size: 0.9rem;" id="last-update">Última atualização: --</p>
+    <script>
+        function getAuthUser() {
+            let session = sessionStorage.getItem('autometrics_session');
+            if (!session) session = localStorage.getItem('autometrics_auth');
+            if (!session) return null;
+            try { return JSON.parse(session); } catch(e) { return null; }
+        }
+        const authUser = getAuthUser();
+        if (!authUser || !authUser.email || !authUser.device_id) {
+            window.location.replace('login.html');
+        }
+    </script>
+    <div class="dashboard-container">
+        <header class="dash-header">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <a href="index.html" style="text-decoration: none; color: inherit; font-size: 1.5rem; font-weight: 800;">
+                    <span style="color: var(--primary);">Auto</span>Metrics <span style="font-size: 0.8rem; background: var(--accent); color: #fff; padding: 2px 6px; border-radius: 4px;">PRO</span>
+                </a>
+                <span style="color: var(--text-muted);">/</span>
+                <span id="veiculo-nome" style="font-weight: 600;">Carregando...</span>
             </div>
-            <div style="display: flex; gap: 0.5rem;">
-                <select id="device-select" style="background: var(--bg-card); color: #fff; border: 1px solid var(--border-color); padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.9rem;">
-                    <option value="SANDERO_2012_TEST">SANDERO_2012_TEST</option>
-                    <option value="TEST_DEVICE_001">TEST_DEVICE_001</option>
+            <div style="display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap;">
+                <select id="select-veiculos" class="vehicle-selector">
+                    <option value="">Carregando dispositivo...</option>
                 </select>
+                <div id="status-conexao" class="status-pill offline">
+                    <span class="status-dot"></span>
+                    <span id="status-texto">Desconectado</span>
+                </div>
+                <div class="user-badge">
+                    👤 <strong id="logged-email">usuario</strong>
+                </div>
+                <button class="btn-logout" id="btn-logout" title="Encerrar Sessão">Sair</button>
             </div>
         </header>
 
-        <!-- Mostradores / Gauges -->
-        <section class="dashboard-grid">
-            <div class="gauge-card">
-                <div class="gauge-title">Rotação do Motor</div>
-                <div class="gauge-value" id="val-rpm" style="color: #a78bfa;">0</div>
-                <div class="gauge-unit">RPM</div>
-            </div>
-            <div class="gauge-card">
-                <div class="gauge-title">Velocidade</div>
-                <div class="gauge-value" id="val-speed" style="color: #38bdf8;">0</div>
-                <div class="gauge-unit">km/h</div>
-            </div>
-            <div class="gauge-card">
-                <div class="gauge-title">Temperatura Arrefecimento</div>
-                <div class="gauge-value" id="val-temp" style="color: #34d399;">--</div>
-                <div class="gauge-unit">°C</div>
-            </div>
-            <div class="gauge-card">
-                <div class="gauge-title">Tensão da Bateria</div>
-                <div class="gauge-value" id="val-voltage" style="color: #fbbf24;">--</div>
-                <div class="gauge-unit">Volts</div>
-            </div>
-            <div class="gauge-card">
-                <div class="gauge-title">Nível Combustível</div>
-                <div class="gauge-value" id="val-fuel" style="color: #f472b6;">--</div>
-                <div class="gauge-unit">%</div>
-            </div>
-        </section>
+        <nav class="tab-nav">
+            <button class="tab-btn active" onclick="switchTab('tab-cockpit')">📡 Cockpit Ao Vivo</button>
+            <button class="tab-btn" onclick="switchTab('tab-mapa')">🗺️ Mapa GPS & Trajetos</button>
+            <button class="tab-btn" onclick="switchTab('tab-viagens')">🏁 Histórico de Viagens</button>
+            <button class="tab-btn" onclick="switchTab('tab-dados')">📋 Diagnóstico & Tabela</button>
+        </nav>
 
-        <!-- Gráfico Temporal -->
-        <section class="card" style="margin-bottom: 2rem;">
-            <h3 style="margin-bottom: 1rem;">Telemetria em Tempo Real (RPM x Velocidade)</h3>
-            <div style="height: 320px; width: 100%;">
-                <canvas id="telemetryChart"></canvas>
+        <div id="tab-cockpit" class="tab-content active">
+            <div class="gauges-grid">
+                <div class="gauge-card info">
+                    <div class="gauge-label">Rotação do Motor</div>
+                    <div class="gauge-value" id="val-rpm">0</div>
+                    <div class="gauge-unit">RPM</div>
+                </div>
+                <div class="gauge-card primary">
+                    <div class="gauge-label">Velocidade</div>
+                    <div class="gauge-value" id="val-speed">0</div>
+                    <div class="gauge-unit">km/h</div>
+                </div>
+                <div class="gauge-card danger">
+                    <div class="gauge-label">Temp. Arrefecimento</div>
+                    <div class="gauge-value" id="val-temp">--</div>
+                    <div class="gauge-unit">°C</div>
+                </div>
+                <div class="gauge-card warning">
+                    <div class="gauge-label">Tensão Bateria</div>
+                    <div class="gauge-value" id="val-volts">--</div>
+                    <div class="gauge-unit">Volts</div>
+                </div>
+                <div class="gauge-card success">
+                    <div class="gauge-label">Nível Combustível</div>
+                    <div class="gauge-value" id="val-fuel">--</div>
+                    <div class="gauge-unit">%</div>
+                </div>
+                <div class="gauge-card">
+                    <div class="gauge-label">Carga do Motor</div>
+                    <div class="gauge-value" id="val-load">--</div>
+                    <div class="gauge-unit">%</div>
+                </div>
+                <div class="gauge-card info">
+                    <div class="gauge-label">Posição Borboleta</div>
+                    <div class="gauge-value" id="val-tps">--</div>
+                    <div class="gauge-unit">%</div>
+                </div>
+                <div class="gauge-card success">
+                    <div class="gauge-label">Consumo Instantâneo</div>
+                    <div class="gauge-value" id="val-flow">--</div>
+                    <div class="gauge-unit">L/h</div>
+                </div>
             </div>
-        </section>
 
-        <!-- Resumo de Viagens -->
-        <section class="card">
-            <h3 style="margin-bottom: 1rem;">Histórico de Viagens (PostgreSQL)</h3>
-            <div style="overflow-x: auto;">
-                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
-                    <thead>
-                        <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
-                            <th style="padding: 0.75rem;">Sessão</th>
-                            <th style="padding: 0.75rem;">Início</th>
-                            <th style="padding: 0.75rem;">Duração</th>
-                            <th style="padding: 0.75rem;">Vel. Média</th>
-                            <th style="padding: 0.75rem;">Vel. Máx</th>
-                            <th style="padding: 0.75rem;">Temp. Pico</th>
-                            <th style="padding: 0.75rem;">Amostras</th>
-                        </tr>
-                    </thead>
-                    <tbody id="trips-tbody">
-                        <tr>
-                            <td colspan="7" style="padding: 1.5rem; text-align: center; color: var(--text-muted);">Nenhuma viagem registrada ainda. Inicie o simulador ou conecte o Torque Pro.</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title">RPM vs Velocidade</div>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Tempo Real</span>
+                    </div>
+                    <div style="height: 240px; position: relative;">
+                        <canvas id="chart-rpm-speed"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title">Temperatura & Tensão Elétrica</div>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Saúde Térmica & Módulo</span>
+                    </div>
+                    <div style="height: 240px; position: relative;">
+                        <canvas id="chart-temp-volt"></canvas>
+                    </div>
+                </div>
             </div>
-        </section>
-    </main>
+        </div>
+
+        <div id="tab-mapa" class="tab-content">
+            <div class="stats-badge-grid">
+                <div class="stat-badge">
+                    <div class="stat-title">Distância Total</div>
+                    <div class="stat-num" id="stat-dist">0.0 km</div>
+                </div>
+                <div class="stat-badge">
+                    <div class="stat-title">Velocidade Máxima</div>
+                    <div class="stat-num" id="stat-max-speed">0 km/h</div>
+                </div>
+                <div class="stat-badge">
+                    <div class="stat-title">Velocidade Média</div>
+                    <div class="stat-num" id="stat-avg-speed">0 km/h</div>
+                </div>
+                <div class="stat-badge">
+                    <div class="stat-title">Pontos Registrados</div>
+                    <div class="stat-num" id="stat-points">0</div>
+                </div>
+            </div>
+
+            <div class="map-container">
+                <div id="map-view"></div>
+                <div class="map-controls-bar">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <button class="btn btn-primary" id="btn-replay-play" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">▶ Reproduzir</button>
+                        <button class="btn btn-outline" id="btn-replay-reset" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">⏮ Reiniciar</button>
+                    </div>
+                    <input type="range" id="replay-slider" class="timeline-slider" min="0" max="100" value="0">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                        <span>Ponto: <strong id="replay-current-idx" style="color: var(--text-main);">0/0</strong></span>
+                        <span>•</span>
+                        <span>Horário: <strong id="replay-current-time" style="color: var(--text-main);">--:--:--</strong></span>
+                    </div>
+                    <button class="btn btn-outline" onclick="carregarRotaGPS()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🔄 Atualizar Rota</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-viagens" class="tab-content">
+            <div class="card" style="padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3>Sessões de Condução Registradas</h3>
+                    <button class="btn btn-primary" onclick="carregarViagens()" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">Atualizar Lista</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID da Sessão</th>
+                                <th>Início da Viagem</th>
+                                <th>Duração</th>
+                                <th>Amostras</th>
+                                <th>Vel. Média</th>
+                                <th>Vel. Máx</th>
+                                <th>RPM Máx</th>
+                                <th>Temp. Máx</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-viagens">
+                            <tr><td colspan="9" style="text-align: center; color: var(--text-muted);">Nenhuma viagem encontrada.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-dados" class="tab-content">
+            <div class="card" style="padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
+                    <h3>Registros Brutos de Telemetria</h3>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-outline" onclick="exportarCSV()" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">📥 Baixar CSV</button>
+                        <button class="btn btn-primary" onclick="carregarHistoricoTabela()" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">🔄 Atualizar</button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto; max-height: 500px;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>RPM</th>
+                                <th>Velocidade</th>
+                                <th>Arrefecimento</th>
+                                <th>Bateria</th>
+                                <th>Nível Comb.</th>
+                                <th>Carga Motor</th>
+                                <th>Borboleta (TPS)</th>
+                                <th>Latitude</th>
+                                <th>Longitude</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-telemetria">
+                            <tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Carregando amostras...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script>
-        const API_URL = 'http://localhost:8000';
-        let chart;
-        const maxPoints = 30;
-        const timestamps = [];
-        const rpmData = [];
-        const speedData = [];
+        const API_URL = (window.location.protocol === 'file:' || window.location.hostname === 'localhost')
+            ? 'https://node0.jerffmar.com/OBDLog'
+            : (window.location.origin + '/OBDLog');
 
-        function initChart() {
-            const ctx = document.getElementById('telemetryChart').getContext('2d');
-            chart = new Chart(ctx, {
+        const currentUser = getAuthUser();
+        if (currentUser) {
+            document.getElementById('logged-email').innerText = currentUser.email;
+        }
+
+        let veiculoAtual = currentUser ? currentUser.device_id : '';
+        let chartRpmSpeed, chartTempVolt;
+        let mapInstance = null;
+        let mapVehicleMarker = null;
+        let mapPathPolyline = null;
+        let rotaGpsPontos = [];
+        let replayIndex = 0;
+        let replayInterval = null;
+        let historicoCompletoPontos = [];
+        const maxDataPoints = 30;
+
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            sessionStorage.removeItem('autometrics_session');
+            localStorage.removeItem('autometrics_auth');
+            window.location.href = 'login.html';
+        });
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            const activeBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick').includes(tabId));
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const content = document.getElementById(tabId);
+            if (content) content.classList.add('active');
+
+            if (tabId === 'tab-mapa') {
+                setTimeout(() => {
+                    if (mapInstance) {
+                        mapInstance.invalidateSize();
+                    } else {
+                        inicializarMapaGPS();
+                    }
+                    carregarRotaGPS();
+                }, 100);
+            } else if (tabId === 'tab-viagens') {
+                carregarViagens();
+            } else if (tabId === 'tab-dados') {
+                carregarHistoricoTabela();
+            }
+        }
+
+        function inicializarGraficos() {
+            const ctxRpm = document.getElementById('chart-rpm-speed').getContext('2d');
+            chartRpmSpeed = new Chart(ctxRpm, {
                 type: 'line',
                 data: {
-                    labels: timestamps,
+                    labels: [],
                     datasets: [
-                        {
-                            label: 'RPM',
-                            data: rpmData,
-                            borderColor: '#a78bfa',
-                            backgroundColor: 'rgba(167, 139, 250, 0.1)',
-                            borderWidth: 2,
-                            yAxisID: 'yRPM',
-                            tension: 0.3,
-                            fill: true
-                        },
-                        {
-                            label: 'Velocidade (km/h)',
-                            data: speedData,
-                            borderColor: '#38bdf8',
-                            backgroundColor: 'rgba(56, 189, 248, 0.1)',
-                            borderWidth: 2,
-                            yAxisID: 'ySpeed',
-                            tension: 0.3,
-                            fill: false
-                        }
+                        { label: 'RPM', borderColor: '#3B82F6', backgroundColor: 'rgba(59, 130, 246, 0.1)', data: [], yAxisID: 'yRPM', tension: 0.3, fill: true },
+                        { label: 'Velocidade (km/h)', borderColor: '#10B981', backgroundColor: 'transparent', data: [], yAxisID: 'ySpeed', tension: 0.3 }
                     ]
                 },
                 options: {
@@ -145,102 +340,401 @@
                     maintainAspectRatio: false,
                     animation: false,
                     scales: {
-                        x: {
-                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                            ticks: { color: '#64748b' }
-                        },
-                        yRPM: {
-                            type: 'linear',
-                            position: 'left',
-                            min: 0,
-                            max: 7000,
-                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                            ticks: { color: '#a78bfa' }
-                        },
-                        ySpeed: {
-                            type: 'linear',
-                            position: 'right',
-                            min: 0,
-                            max: 200,
-                            grid: { drawOnChartArea: false },
-                            ticks: { color: '#38bdf8' }
-                        }
-                    },
-                    plugins: {
-                        legend: { labels: { color: '#cbd5e1' } }
+                        x: { display: false },
+                        yRPM: { type: 'linear', position: 'left', min: 0, max: 6000, grid: { color: 'rgba(255, 255, 255, 0.05)' } },
+                        ySpeed: { type: 'linear', position: 'right', min: 0, max: 180, grid: { display: false } }
+                    }
+                }
+            });
+
+            const ctxTemp = document.getElementById('chart-temp-volt').getContext('2d');
+            chartTempVolt = new Chart(ctxTemp, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        { label: 'Temp (°C)', borderColor: '#EF4444', data: [], yAxisID: 'yTemp', tension: 0.3 },
+                        { label: 'Bateria (V)', borderColor: '#F59E0B', data: [], yAxisID: 'yVolt', tension: 0.3 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    scales: {
+                        x: { display: false },
+                        yTemp: { type: 'linear', position: 'left', min: 40, max: 120, grid: { color: 'rgba(255, 255, 255, 0.05)' } },
+                        yVolt: { type: 'linear', position: 'right', min: 10, max: 16, grid: { display: false } }
                     }
                 }
             });
         }
 
-        async function pollTelemetry() {
-            const deviceId = document.getElementById('device-select').value;
+        function inicializarMapaGPS() {
+            if (mapInstance) return;
+
+            mapInstance = L.map('map-view').setView([-23.55052, -46.633308], 13);
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; CARTO & OpenStreetMap',
+                maxZoom: 19
+            }).addTo(mapInstance);
+
+            const carIcon = L.divIcon({
+                className: 'custom-car-icon',
+                html: '<div class="vehicle-live-marker"></div>',
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+
+            mapVehicleMarker = L.marker([-23.55052, -46.633308], { icon: carIcon }).addTo(mapInstance);
+            mapPathPolyline = L.polyline([], { color: '#3B82F6', weight: 5, opacity: 0.85 }).addTo(mapInstance);
+        }
+
+        async function carregarRotaGPS(sessionId = null) {
+            if (!veiculoAtual) return;
             try {
-                const res = await fetch(`${API_URL}/api/telemetria/veiculos/${deviceId}/ultimo`);
+                let url = `${API_URL}/api/veiculos/${veiculoAtual}/rota`;
+                if (sessionId) url += `?session_id=${encodeURIComponent(sessionId)}`;
+
+                const res = await fetch(url);
                 if (res.ok) {
-                    const data = await res.json();
-                    if (data) {
-                        document.getElementById('conn-status').className = 'status-pill status-online';
-                        document.getElementById('conn-status').innerHTML = '<span class="status-dot"></span> Online (Transmitindo)';
-
-                        document.getElementById('val-rpm').innerText = Math.round(data.rpm || 0);
-                        document.getElementById('val-speed').innerText = Math.round(data.speed || 0);
-                        document.getElementById('val-temp').innerText = (data.coolant_temp || 0).toFixed(1);
-                        document.getElementById('val-voltage').innerText = (data.voltage || 0).toFixed(2);
-                        document.getElementById('val-fuel').innerText = Math.round(data.fuel_level || 0);
-
-                        const nowStr = new Date(data.ultimo_contato).toLocaleTimeString();
-                        document.getElementById('last-update').innerText = `Última atualização: ${nowStr}`;
-
-                        // Atualizar gráfico
-                        timestamps.push(nowStr);
-                        rpmData.push(data.rpm || 0);
-                        speedData.push(data.speed || 0);
-
-                        if (timestamps.length > maxPoints) {
-                            timestamps.shift();
-                            rpmData.shift();
-                            speedData.shift();
-                        }
-                        chart.update();
-                    }
+                    rotaGpsPontos = await res.json();
+                    renderizarRotaNoMapa(rotaGpsPontos);
                 }
-            } catch (e) {
-                document.getElementById('conn-status').className = 'status-pill status-offline';
-                document.getElementById('conn-status').innerHTML = '<span class="status-dot"></span> Offline';
+            } catch(e) {
+                console.error("Erro ao carregar rota:", e);
             }
         }
 
-        async function loadTrips() {
-            const deviceId = document.getElementById('device-select').value;
-            try {
-                const res = await fetch(`${API_URL}/api/telemetria/veiculos/${deviceId}/viagens`);
-                if (res.ok) {
-                    const trips = await res.json();
-                    const tbody = document.getElementById('trips-tbody');
-                    if (trips.length > 0) {
-                        tbody.innerHTML = trips.map(t => `
-                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                                <td style="padding: 0.75rem; font-family: monospace; color: #38bdf8;">${t.session_id || 'Sessão'}</td>
-                                <td style="padding: 0.75rem;">${new Date(t.inicio_viagem).toLocaleString()}</td>
-                                <td style="padding: 0.75rem;">${t.duracao_minutos} min</td>
-                                <td style="padding: 0.75rem;">${t.vel_media_kmh} km/h</td>
-                                <td style="padding: 0.75rem;">${t.vel_max_kmh} km/h</td>
-                                <td style="padding: 0.75rem;">${t.temp_max_celsius} °C</td>
-                                <td style="padding: 0.75rem;">${t.total_amostras}</td>
-                            </tr>
-                        `).join('');
-                    }
+        function renderizarRotaNoMapa(pontos) {
+            if (!mapInstance || !pontos || pontos.length === 0) return;
+
+            const latLngs = [];
+            let maxSpeed = 0;
+            let sumSpeed = 0;
+
+            pontos.forEach(p => {
+                if (p.latitude != null && p.longitude != null) {
+                    latLngs.push([p.latitude, p.longitude]);
+                    const spd = p.speed || 0;
+                    if (spd > maxSpeed) maxSpeed = spd;
+                    sumSpeed += spd;
                 }
-            } catch (e) {
-                console.error(e);
+            });
+
+            if (latLngs.length === 0) return;
+
+            mapPathPolyline.setLatLngs(latLngs);
+
+            const lastPoint = pontos[pontos.length - 1];
+            mapVehicleMarker.setLatLng([lastPoint.latitude, lastPoint.longitude]);
+            mapVehicleMarker.bindPopup(`
+                <strong>${veiculoAtual}</strong><br>
+                Velocidade: <strong>${Math.round(lastPoint.speed || 0)} km/h</strong><br>
+                RPM: <strong>${Math.round(lastPoint.rpm || 0)}</strong><br>
+                Temp: <strong>${(lastPoint.coolant_temp || 0).toFixed(1)} °C</strong><br>
+                Bateria: <strong>${(lastPoint.voltage || 0).toFixed(2)} V</strong>
+            `);
+
+            mapInstance.fitBounds(mapPathPolyline.getBounds(), { padding: [40, 40] });
+
+            document.getElementById('stat-points').innerText = pontos.length;
+            document.getElementById('stat-max-speed').innerText = `${Math.round(maxSpeed)} km/h`;
+            document.getElementById('stat-avg-speed').innerText = `${Math.round(sumSpeed / pontos.length)} km/h`;
+
+            let totalKm = 0;
+            for (let i = 1; i < latLngs.length; i++) {
+                totalKm += calcularDistanciaKm(latLngs[i-1][0], latLngs[i-1][1], latLngs[i][0], latLngs[i][1]);
+            }
+            document.getElementById('stat-dist').innerText = `${totalKm.toFixed(1)} km`;
+
+            const slider = document.getElementById('replay-slider');
+            slider.max = pontos.length - 1;
+            slider.value = pontos.length - 1;
+            document.getElementById('replay-current-idx').innerText = `${pontos.length}/${pontos.length}`;
+            document.getElementById('replay-current-time').innerText = new Date(lastPoint.timestamp).toLocaleTimeString();
+        }
+
+        function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+
+        const btnPlay = document.getElementById('btn-replay-play');
+        btnPlay.addEventListener('click', () => {
+            if (replayInterval) {
+                clearInterval(replayInterval);
+                replayInterval = null;
+                btnPlay.innerText = '▶ Reproduzir';
+            } else {
+                btnPlay.innerText = '⏸ Pausar';
+                if (replayIndex >= rotaGpsPontos.length - 1) replayIndex = 0;
+                replayInterval = setInterval(() => {
+                    if (replayIndex < rotaGpsPontos.length) {
+                        const pt = rotaGpsPontos[replayIndex];
+                        mapVehicleMarker.setLatLng([pt.latitude, pt.longitude]);
+                        document.getElementById('replay-slider').value = replayIndex;
+                        document.getElementById('replay-current-idx').innerText = `${replayIndex + 1}/${rotaGpsPontos.length}`;
+                        document.getElementById('replay-current-time').innerText = new Date(pt.timestamp).toLocaleTimeString();
+                        replayIndex++;
+                    } else {
+                        clearInterval(replayInterval);
+                        replayInterval = null;
+                        btnPlay.innerText = '▶ Reproduzir';
+                    }
+                }, 200);
+            }
+        });
+
+        document.getElementById('btn-replay-reset').addEventListener('click', () => {
+            if (replayInterval) { clearInterval(replayInterval); replayInterval = null; btnPlay.innerText = '▶ Reproduzir'; }
+            replayIndex = 0;
+            if (rotaGpsPontos.length > 0) {
+                const pt = rotaGpsPontos[0];
+                mapVehicleMarker.setLatLng([pt.latitude, pt.longitude]);
+                document.getElementById('replay-slider').value = 0;
+                document.getElementById('replay-current-idx').innerText = `1/${rotaGpsPontos.length}`;
+                document.getElementById('replay-current-time').innerText = new Date(pt.timestamp).toLocaleTimeString();
+            }
+        });
+
+        document.getElementById('replay-slider').addEventListener('input', (e) => {
+            const idx = parseInt(e.target.value);
+            if (rotaGpsPontos[idx]) {
+                const pt = rotaGpsPontos[idx];
+                mapVehicleMarker.setLatLng([pt.latitude, pt.longitude]);
+                document.getElementById('replay-current-idx').innerText = `${idx + 1}/${rotaGpsPontos.length}`;
+                document.getElementById('replay-current-time').innerText = new Date(pt.timestamp).toLocaleTimeString();
+                replayIndex = idx;
+            }
+        });
+
+        async function carregarViagens() {
+            if (!veiculoAtual) return;
+            try {
+                const res = await fetch(`${API_URL}/api/veiculos/${veiculoAtual}/viagens`);
+                if (res.ok) {
+                    const viagens = await res.json();
+                    const tbody = document.getElementById('tbody-viagens');
+                    tbody.innerHTML = '';
+
+                    if (viagens.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: var(--text-muted);">Nenhuma viagem registrada ainda. Transmita dados pelo Torque Pro.</td></tr>';
+                        return;
+                    }
+
+                    viagens.forEach(v => {
+                        const tr = document.createElement('tr');
+                        const dataInicio = v.inicio_viagem ? new Date(v.inicio_viagem).toLocaleString() : '--';
+                        const duracao = v.duracao_minutos != null ? `${v.duracao_minutos.toFixed(1)} min` : '--';
+                        const velMedia = v.vel_media_kmh != null ? `${v.vel_media_kmh.toFixed(1)} km/h` : '--';
+                        const velMax = v.vel_max_kmh != null ? `${v.vel_max_kmh.toFixed(1)} km/h` : '--';
+                        const rpmMax = v.rpm_maximo != null ? Math.round(v.rpm_maximo) : '--';
+                        const tempMax = v.temp_max_celsius != null ? `${v.temp_max_celsius.toFixed(1)} °C` : '--';
+
+                        tr.innerHTML = `
+                            <td><strong style="color: var(--primary);">${v.session_id || 'Sessão Padrão'}</strong></td>
+                            <td>${dataInicio}</td>
+                            <td>${duracao}</td>
+                            <td>${v.total_amostras || 0}</td>
+                            <td>${velMedia}</td>
+                            <td><strong style="color: #F59E0B;">${velMax}</strong></td>
+                            <td>${rpmMax}</td>
+                            <td>${tempMax}</td>
+                            <td>
+                                <button class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;" onclick="carregarViagemNoMapa('${v.session_id}')">🗺️ Ver Rota</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            } catch(e) {
+                console.error("Erro ao carregar viagens:", e);
             }
         }
 
-        initChart();
-        setInterval(pollTelemetry, 1000);
-        setInterval(loadTrips, 10000);
-        loadTrips();
+        function carregarViagemNoMapa(sessionId) {
+            switchTab('tab-mapa');
+            carregarRotaGPS(sessionId);
+        }
+
+        async function carregarHistoricoTabela() {
+            if (!veiculoAtual) return;
+            try {
+                const res = await fetch(`${API_URL}/api/veiculos/${veiculoAtual}/historico?minutos=120&limit=200`);
+                if (res.ok) {
+                    historicoCompletoPontos = await res.json();
+                    const tbody = document.getElementById('tbody-telemetria');
+                    tbody.innerHTML = '';
+
+                    if (historicoCompletoPontos.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Nenhuma amostra encontrada nas últimas 2 horas.</td></tr>';
+                        return;
+                    }
+
+                    historicoCompletoPontos.slice().reverse().forEach(p => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${new Date(p.timestamp).toLocaleTimeString()}</td>
+                            <td><strong>${p.rpm != null ? Math.round(p.rpm) : '--'}</strong></td>
+                            <td>${p.speed != null ? Math.round(p.speed) : '--'} km/h</td>
+                            <td>${p.coolant_temp != null ? p.coolant_temp.toFixed(1) : '--'} °C</td>
+                            <td>${p.voltage != null ? p.voltage.toFixed(2) : '--'} V</td>
+                            <td>${p.fuel_level != null ? Math.round(p.fuel_level) + '%' : '--'}</td>
+                            <td>${p.engine_load != null ? Math.round(p.engine_load) + '%' : '--'}</td>
+                            <td>${p.throttle_pos != null ? Math.round(p.throttle_pos) + '%' : '--'}</td>
+                            <td>${p.latitude != null ? p.latitude.toFixed(5) : '--'}</td>
+                            <td>${p.longitude != null ? p.longitude.toFixed(5) : '--'}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            } catch(e) {
+                console.error("Erro ao carregar tabela:", e);
+            }
+        }
+
+        function exportarCSV() {
+            if (historicoCompletoPontos.length === 0) {
+                alert("Nenhum dado disponível para exportar no momento.");
+                return;
+            }
+
+            let csv = "Timestamp,RPM,Velocidade_kmh,Temp_Arrefecimento_C,Tensao_V,Nivel_Combustivel_pct,Carga_Motor_pct,Borboleta_pct,Latitude,Longitude\n";
+            historicoCompletoPontos.forEach(p => {
+                csv += `"${p.timestamp}",${p.rpm || ''},${p.speed || ''},${p.coolant_temp || ''},${p.voltage || ''},${p.fuel_level || ''},${p.engine_load || ''},${p.throttle_pos || ''},${p.latitude || ''},${p.longitude || ''}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `telemetria_${veiculoAtual}_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function atualizarGauges(dados) {
+            document.getElementById('val-rpm').innerText = dados.rpm != null ? Math.round(dados.rpm) : '--';
+            document.getElementById('val-speed').innerText = dados.speed != null ? Math.round(dados.speed) : '--';
+            document.getElementById('val-temp').innerText = dados.coolant_temp != null ? dados.coolant_temp.toFixed(1) : '--';
+            document.getElementById('val-volts').innerText = dados.voltage != null ? dados.voltage.toFixed(2) : '--';
+            document.getElementById('val-fuel').innerText = dados.fuel_level != null ? Math.round(dados.fuel_level) : '--';
+            document.getElementById('val-load').innerText = dados.engine_load != null ? Math.round(dados.engine_load) : '--';
+            document.getElementById('val-tps').innerText = dados.throttle_pos != null ? Math.round(dados.throttle_pos) : '--';
+            document.getElementById('val-flow').innerText = dados.fuel_rate != null ? dados.fuel_rate.toFixed(1) : '--';
+
+            const agora = new Date().getTime();
+            const ultimoContato = dados.ultimo_contato ? new Date(dados.ultimo_contato).getTime() : 0;
+            const diffSegundos = (agora - ultimoContato) / 1000;
+
+            const pill = document.getElementById('status-conexao');
+            const texto = document.getElementById('status-texto');
+
+            if (diffSegundos < 10) {
+                pill.className = 'status-pill online';
+                texto.innerText = 'Ao Vivo';
+            } else {
+                pill.className = 'status-pill offline';
+                texto.innerText = `Último: ${Math.round(diffSegundos)}s atrás`;
+            }
+
+            if (mapVehicleMarker && dados.latitude != null && dados.longitude != null) {
+                mapVehicleMarker.setLatLng([dados.latitude, dados.longitude]);
+            }
+        }
+
+        function adicionarPontoGraficos(dados) {
+            const timeLabel = new Date().toLocaleTimeString();
+
+            chartRpmSpeed.data.labels.push(timeLabel);
+            chartRpmSpeed.data.datasets[0].data.push(dados.rpm || 0);
+            chartRpmSpeed.data.datasets[1].data.push(dados.speed || 0);
+
+            if (chartRpmSpeed.data.labels.length > maxDataPoints) {
+                chartRpmSpeed.data.labels.shift();
+                chartRpmSpeed.data.datasets[0].data.shift();
+                chartRpmSpeed.data.datasets[1].data.shift();
+            }
+            chartRpmSpeed.update();
+
+            chartTempVolt.data.labels.push(timeLabel);
+            chartTempVolt.data.datasets[0].data.push(dados.coolant_temp || 0);
+            chartTempVolt.data.datasets[1].data.push(dados.voltage || 0);
+
+            if (chartTempVolt.data.labels.length > maxDataPoints) {
+                chartTempVolt.data.labels.shift();
+                chartTempVolt.data.datasets[0].data.shift();
+                chartTempVolt.data.datasets[1].data.shift();
+            }
+            chartTempVolt.update();
+        }
+
+        async function fetchUltimaTelemetria() {
+            if (!veiculoAtual) return;
+            try {
+                const res = await fetch(`${API_URL}/api/veiculos/${veiculoAtual}/ultimo`);
+                if (res.ok) {
+                    const dados = await res.json();
+                    atualizarGauges(dados);
+                    adicionarPontoGraficos(dados);
+                }
+            } catch (err) {
+                console.error("Erro ao obter telemetria:", err);
+            }
+        }
+
+        async function carregarVeiculos() {
+            if (!currentUser) return;
+            try {
+                const url = `${API_URL}/api/veiculos?email=${encodeURIComponent(currentUser.email)}&device_id=${encodeURIComponent(currentUser.device_id)}`;
+                const res = await fetch(url);
+                if (res.ok) {
+                    const veiculos = await res.json();
+                    const select = document.getElementById('select-veiculos');
+                    select.innerHTML = '';
+
+                    if (veiculos.length === 0) {
+                        const opt = document.createElement('option');
+                        opt.value = currentUser.device_id;
+                        opt.innerText = `${currentUser.device_id} (Aguardando Dados)`;
+                        select.appendChild(opt);
+                        veiculoAtual = currentUser.device_id;
+                        document.getElementById('veiculo-nome').innerText = currentUser.device_id;
+                    } else {
+                        veiculos.forEach(v => {
+                            const opt = document.createElement('option');
+                            opt.value = v.device_id;
+                            opt.innerText = v.veiculo_apelido ? `${v.veiculo_apelido} (${v.device_id})` : v.device_id;
+                            select.appendChild(opt);
+                        });
+                        veiculoAtual = veiculos[0].device_id;
+                        document.getElementById('veiculo-nome').innerText = veiculos[0].veiculo_apelido || veiculoAtual;
+                    }
+                }
+            } catch (err) {
+                console.error("Erro ao carregar veículos:", err);
+            }
+        }
+
+        document.getElementById('select-veiculos').addEventListener('change', (e) => {
+            veiculoAtual = e.target.value;
+            const selectedText = e.target.options[e.target.selectedIndex].text;
+            document.getElementById('veiculo-nome').innerText = selectedText;
+            carregarRotaGPS();
+            carregarViagens();
+        });
+
+        inicializarGraficos();
+        carregarVeiculos();
+        setInterval(fetchUltimaTelemetria, 1000);
     </script>
 </body>
 </html>

@@ -1,0 +1,8 @@
+{
+  global:
+    __rustc_proc_macro_decls_db43c6e7d52db681__;
+    rust_metadata_sqlx_macros_db43c6e7d52db681;
+
+  local:
+    *;
+};

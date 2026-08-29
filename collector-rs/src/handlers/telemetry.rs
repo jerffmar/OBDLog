@@ -1,0 +1,298 @@
+﻿use axum::{
+    extract::{Path, Query, State},
+    http::StatusCode,
+    Json,
+};
+use chrono::{Duration, Utc};
+use serde::Deserialize;
+use sqlx::PgPool;
+use tracing::error;
+
+use crate::models::{ResumoViagem, TelemetriaPonto, VeiculoStatus};
+
+#[derive(Deserialize, Default)]
+pub struct VeiculosFilterQuery {
+    pub email: Option<String>,
+    pub device_id: Option<String>,
+}
+
+pub async fn listar_veiculos(
+    State(pool): State<PgPool>,
+    Query(filter): Query<VeiculosFilterQuery>,
+) -> Result<Json<Vec<VeiculoStatus>>, StatusCode> {
+    let rows = if let Some(ref email) = filter.email {
+        if let Some(ref dev_id) = filter.device_id {
+            sqlx::query_as::<_, VeiculoStatus>(
+                r#"
+                SELECT
+                    device_id,
+                    cliente_email,
+                    veiculo_apelido,
+                    placa,
+                    modelo,
+                    ultimo_contato,
+                    rpm,
+                    speed,
+                    coolant_temp,
+                    voltage,
+                    fuel_level,
+                    latitude,
+                    longitude
+                FROM vw_ultimos_dados
+                WHERE LOWER(cliente_email) = LOWER($1) AND device_id = $2
+                "#
+            )
+            .bind(email)
+            .bind(dev_id)
+            .fetch_all(&pool)
+            .await
+        } else {
+            sqlx::query_as::<_, VeiculoStatus>(
+                r#"
+                SELECT
+                    device_id,
+                    cliente_email,
+                    veiculo_apelido,
+                    placa,
+                    modelo,
+                    ultimo_contato,
+                    rpm,
+                    speed,
+                    coolant_temp,
+                    voltage,
+                    fuel_level,
+                    latitude,
+                    longitude
+                FROM vw_ultimos_dados
+                WHERE LOWER(cliente_email) = LOWER($1)
+                "#
+            )
+            .bind(email)
+            .fetch_all(&pool)
+            .await
+        }
+    } else {
+        sqlx::query_as::<_, VeiculoStatus>(
+            r#"
+            SELECT
+                device_id,
+                cliente_email,
+                veiculo_apelido,
+                placa,
+                modelo,
+                ultimo_contato,
+                rpm,
+                speed,
+                coolant_temp,
+                voltage,
+                fuel_level,
+                latitude,
+                longitude
+            FROM vw_ultimos_dados
+            "#
+        )
+        .fetch_all(&pool)
+        .await
+    }
+    .map_err(|e| {
+        error!("Erro ao listar veículos: {e}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
+    Ok(Json(rows))
+}
+
+pub async fn ultimo_status(
+    State(pool): State<PgPool>,
+    Path(device_id): Path<String>,
+) -> Result<Json<VeiculoStatus>, StatusCode> {
+    let row = sqlx::query_as::<_, VeiculoStatus>(
+        r#"
+        SELECT
+            device_id,
+            cliente_email,
+            veiculo_apelido,
+            placa,
+            modelo,
+            ultimo_contato,
+            rpm,
+            speed,
+            coolant_temp,
+            voltage,
+            fuel_level,
+            latitude,
+            longitude
+        FROM vw_ultimos_dados
+        WHERE device_id = $1
+        "#
+    )
+    .bind(device_id)
+    .fetch_optional(&pool)
+    .await
+    .map_err(|e| {
+        error!("Erro ao buscar status: {e}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
+    match row {
+        Some(s) => Ok(Json(s)),
+        None => Err(StatusCode::NOT_FOUND),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct HistoricoQuery {
+    pub minutos: Option<i64>,
+    pub limit: Option<i64>,
+}
+
+pub async fn historico_telemetria(
+    State(pool): State<PgPool>,
+    Path(device_id): Path<String>,
+    Query(query): Query<HistoricoQuery>,
+) -> Result<Json<Vec<TelemetriaPonto>>, StatusCode> {
+    let minutos = query.minutos.unwrap_or(60).clamp(1, 1440);
+    let limit = query.limit.unwrap_or(1000).clamp(1, 10000);
+    let since = Utc::now() - Duration::minutes(minutos);
+
+    let rows = sqlx::query_as::<_, TelemetriaPonto>(
+        r#"
+        SELECT
+            timestamp,
+            rpm,
+            speed,
+            coolant_temp,
+            voltage,
+            fuel_level,
+            fuel_rate,
+            engine_load,
+            throttle_pos,
+            latitude,
+            longitude
+        FROM obd_telemetria
+        WHERE device_id = $1 AND timestamp >= $2
+        ORDER BY timestamp ASC
+        LIMIT $3
+        "#
+    )
+    .bind(device_id)
+    .bind(since)
+    .bind(limit)
+    .fetch_all(&pool)
+    .await
+    .map_err(|e| {
+        error!("Erro ao buscar histórico: {e}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
+    Ok(Json(rows))
+}
+
+pub async fn listar_viagens(
+    State(pool): State<PgPool>,
+    Path(device_id): Path<String>,
+) -> Result<Json<Vec<ResumoViagem>>, StatusCode> {
+    let rows = sqlx::query_as::<_, ResumoViagem>(
+        r#"
+        SELECT
+            session_id,
+            device_id,
+            cliente_id,
+            inicio_viagem,
+            fim_viagem,
+            duracao_minutos,
+            total_amostras,
+            vel_media_kmh,
+            vel_max_kmh,
+            rpm_medio,
+            rpm_maximo,
+            temp_max_celsius
+        FROM vw_resumo_viagens
+        WHERE device_id = $1
+        ORDER BY inicio_viagem DESC
+        LIMIT 50
+        "#
+    )
+    .bind(device_id)
+    .fetch_all(&pool)
+    .await
+    .map_err(|e| {
+        error!("Erro ao listar viagens: {e}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
+    Ok(Json(rows))
+}
+
+#[derive(Deserialize)]
+pub struct RotaQuery {
+    pub session_id: Option<String>,
+    pub limit: Option<i64>,
+}
+
+pub async fn obter_rota_gps(
+    State(pool): State<PgPool>,
+    Path(device_id): Path<String>,
+    Query(query): Query<RotaQuery>,
+) -> Result<Json<Vec<TelemetriaPonto>>, StatusCode> {
+    let limit = query.limit.unwrap_or(3000).clamp(1, 10000);
+
+    let rows = if let Some(ref sess) = query.session_id {
+        sqlx::query_as::<_, TelemetriaPonto>(
+            r#"
+            SELECT
+                timestamp,
+                rpm,
+                speed,
+                coolant_temp,
+                voltage,
+                fuel_level,
+                fuel_rate,
+                engine_load,
+                throttle_pos,
+                latitude,
+                longitude
+            FROM obd_telemetria
+            WHERE device_id = $1 AND session_id = $2 AND latitude IS NOT NULL AND longitude IS NOT NULL
+            ORDER BY timestamp ASC
+            LIMIT $3
+            "#
+        )
+        .bind(device_id)
+        .bind(sess)
+        .bind(limit)
+        .fetch_all(&pool)
+        .await
+    } else {
+        sqlx::query_as::<_, TelemetriaPonto>(
+            r#"
+            SELECT
+                timestamp,
+                rpm,
+                speed,
+                coolant_temp,
+                voltage,
+                fuel_level,
+                fuel_rate,
+                engine_load,
+                throttle_pos,
+                latitude,
+                longitude
+            FROM obd_telemetria
+            WHERE device_id = $1 AND latitude IS NOT NULL AND longitude IS NOT NULL
+            ORDER BY timestamp ASC
+            LIMIT $2
+            "#
+        )
+        .bind(device_id)
+        .bind(limit)
+        .fetch_all(&pool)
+        .await
+    }
+    .map_err(|e| {
+        error!("Erro ao obter rota GPS: {e}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
+    Ok(Json(rows))
+}

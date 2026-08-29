@@ -1,0 +1,270 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso Seguro — AutoMetrics</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .login-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: radial-gradient(circle at top right, rgba(59, 130, 246, 0.08), transparent 40%),
+                        radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.05), transparent 40%);
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 2.5rem 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            position: relative;
+        }
+
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-header .logo {
+            font-size: 2rem;
+            font-weight: 800;
+            text-decoration: none;
+            color: inherit;
+            display: inline-block;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .input-group .toggle-pass {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 0;
+        }
+        .input-group .toggle-pass:hover {
+            color: var(--text-main);
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #F87171;
+            padding: 0.8rem 1rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+            display: none;
+        }
+
+        .login-info-box {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 0.9rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 1.5rem;
+            line-height: 1.5;
+        }
+
+        .login-info-box strong {
+            color: var(--text-main);
+        }
+
+        .login-footer {
+            text-align: center;
+            margin-top: 1.8rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .login-footer a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .login-footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="login-header">
+                <a href="index.html" class="logo">
+                    <span style="color: var(--primary);">Auto</span>Metrics
+                </a>
+                <h2>Acesso ao Painel</h2>
+                <p>Insira suas credenciais do Torque Pro</p>
+            </div>
+
+            <!-- Alerta de Erro -->
+            <div id="login-error" class="alert-error"></div>
+
+            <form id="form-login">
+                <div class="form-group">
+                    <label for="input-email">E-mail de Login</label>
+                    <input type="email" id="input-email" class="form-control" placeholder="exemplo@gmail.com" required autocomplete="username">
+                </div>
+
+                <div class="form-group">
+                    <label for="input-device">Senha / Device ID</label>
+                    <div class="input-group">
+                        <input type="password" id="input-device" class="form-control" placeholder="Ex: SANDERO_2012_TEST" required autocomplete="current-password" style="padding-right: 40px;">
+                        <button type="button" class="toggle-pass" id="btn-toggle-pass" title="Exibir/Ocultar Senha">👁️</button>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; font-size: 0.85rem;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-muted); text-transform: none; letter-spacing: 0; font-weight: normal; margin-bottom: 0;">
+                        <input type="checkbox" id="check-lembrar" checked style="cursor: pointer;">
+                        Lembrar minhas credenciais
+                    </label>
+                </div>
+
+                <button type="submit" id="btn-submit-login" class="btn btn-primary btn-block" style="padding: 0.8rem; font-size: 1rem;">
+                    Entrar no Dashboard
+                </button>
+            </form>
+
+            <div class="login-info-box">
+                💡 <strong>Como funciona o acesso?</strong><br>
+                Utilize o <strong>User Email</strong> configurado no aplicativo Torque Pro como login, e o <strong>Device ID</strong> do seu veículo cadastrado como senha de acesso.
+            </div>
+
+            <div class="login-footer">
+                Não tem uma assinatura ativa? <a href="checkout.html">Ativar plano Pro</a><br>
+                <a href="instrucoes.html" style="display: inline-block; margin-top: 0.5rem; color: var(--text-muted);">Como configurar o Torque Pro?</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = (window.location.protocol === 'file:' || window.location.hostname === 'localhost')
+            ? 'https://node0.jerffmar.com/OBDLog'
+            : (window.location.origin + '/OBDLog');
+
+        // Carregar credenciais salvas se houver
+        const savedAuth = localStorage.getItem('autometrics_auth');
+        if (savedAuth) {
+            try {
+                const parsed = JSON.parse(savedAuth);
+                if (parsed && parsed.email) {
+                    document.getElementById('input-email').value = parsed.email;
+                }
+                if (parsed && parsed.device_id) {
+                    document.getElementById('input-device').value = parsed.device_id;
+                }
+            } catch(e) {}
+        }
+
+        // Toggle visualização de senha
+        document.getElementById('btn-toggle-pass').addEventListener('click', () => {
+            const passInput = document.getElementById('input-device');
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                document.getElementById('btn-toggle-pass').innerText = '🙈';
+            } else {
+                passInput.type = 'password';
+                document.getElementById('btn-toggle-pass').innerText = '👁️';
+            }
+        });
+
+        // Submit do Login
+        document.getElementById('form-login').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errBox = document.getElementById('login-error');
+            const submitBtn = document.getElementById('btn-submit-login');
+            errBox.style.display = 'none';
+
+            const email = document.getElementById('input-email').value.trim();
+            const device_id = document.getElementById('input-device').value.trim();
+            const lembrar = document.getElementById('check-lembrar').checked;
+
+            if (!email || !device_id) {
+                errBox.innerText = "Por favor, preencha o E-mail e o Device ID.";
+                errBox.style.display = 'block';
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Autenticando...";
+
+            try {
+                const res = await fetch(`${API_URL}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, device_id })
+                });
+
+                const data = await res.json();
+
+                if (res.ok && data.sucesso) {
+                    const sessionData = {
+                        token: data.token,
+                        email: data.email,
+                        device_id: data.device_id,
+                        cliente_id: data.cliente_id,
+                        veiculo_apelido: data.veiculo_apelido,
+                        login_em: new Date().toISOString()
+                    };
+
+                    sessionStorage.setItem('autometrics_session', JSON.stringify(sessionData));
+
+                    if (lembrar) {
+                        localStorage.setItem('autometrics_auth', JSON.stringify(sessionData));
+                    } else {
+                        localStorage.removeItem('autometrics_auth');
+                    }
+
+                    // Redireciona para o dashboard protegido
+                    window.location.href = 'dashboard.html';
+                } else {
+                    errBox.innerText = data.mensagem || "Credenciais inválidas. Verifique seu e-mail e Device ID.";
+                    errBox.style.display = 'block';
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = "Entrar no Dashboard";
+                }
+            } catch (err) {
+                errBox.innerText = "Falha de conexão com o servidor de autenticação.";
+                errBox.style.display = 'block';
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Entrar no Dashboard";
+            }
+        });
+    </script>
+</body>
+</html>

@@ -7,13 +7,13 @@ ENV_PATH = Path(__file__).resolve().parent.parent.parent / ".env"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=str(ENV_PATH), extra="ignore")
 
-    # Database (PostgreSQL 16 Dedicated Container)
+    # Database (PostgreSQL 16 Native)
     DATABASE_HOST: str = "db.jerffmar.com"
-    DATABASE_PORT: int = 5433
+    DATABASE_PORT: int = 5432
     DATABASE_NAME: str = "obdlog"
     DATABASE_USER: str = "obdlog_user"
     DATABASE_PASSWORD: str = "obdlog_secure_2026#pass"
-    DATABASE_URL: str = "postgresql://obdlog_user:obdlog_secure_2026%23pass@db.jerffmar.com:5433/obdlog"
+    DATABASE_URL: str = "postgresql://obdlog_user:obdlog_secure_2026%23pass@db.jerffmar.com:5432/obdlog"
 
     # Server
     APP_HOST: str = "0.0.0.0"

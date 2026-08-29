@@ -3,137 +3,229 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Checkout — AutoMetrics SaaS</title>
+    <title>Assinatura & Pagamento Web3 — AutoMetrics</title>
     <link rel="stylesheet" href="styles.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <style>
+        .checkout-container {
+            max-width: 600px;
+            margin: 3rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .qr-placeholder {
+            width: 200px;
+            height: 200px;
+            background: #ffffff;
+            margin: 1.5rem auto;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .crypto-address {
+            background: var(--bg-dark);
+            border: 1px dashed var(--border-color);
+            padding: 0.8rem 1rem;
+            border-radius: var(--radius-sm);
+            font-family: monospace;
+            font-size: 0.9rem;
+            word-break: break-all;
+            text-align: center;
+            margin: 1rem 0;
+            color: var(--primary);
+        }
+
+        .copy-badge {
+            cursor: pointer;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .copy-badge:hover {
+            color: var(--text-main);
+        }
+
+        .timer-warning {
+            color: var(--warning);
+            font-size: 0.85rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+    </style>
 </head>
 <body>
-    <div class="bg-glow bg-glow-1"></div>
+    <div class="checkout-container">
+        <header style="text-align: center; margin-bottom: 2rem;">
+            <a href="index.html" style="text-decoration: none; font-size: 1.8rem; font-weight: 800; color: inherit;">
+                <span style="color: var(--primary);">Auto</span>Metrics
+            </a>
+            <h1 style="font-size: 1.5rem; margin-top: 0.5rem;">Ativação de Assinatura Anual</h1>
+            <p style="color: var(--text-muted); font-size: 0.95rem;">Sem taxas abusivas. Pagamento direto P2P em Cripto.</p>
+        </header>
 
-    <nav>
-        <a href="index.html" class="logo">
-            <div class="logo-icon">⚡</div>
-            <span>AutoMetrics</span>
-        </a>
-        <div class="nav-links">
-            <a href="index.html">Início</a>
-            <a href="instrucoes.html">Como Configurar</a>
-            <a href="dashboard.html">Dashboard Demo</a>
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <h3 style="margin-bottom: 0.2rem;">Plano Pro (1 Ano)</h3>
+                    <p style="color: var(--text-muted); font-size: 0.85rem;">Telemetria ilimitada + Histórico completo</p>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--primary);">R$ 50,00</div>
+                    <div id="crypto-val-display" style="font-size: 0.85rem; color: var(--text-muted);">Calculando LTC...</div>
+                </div>
+            </div>
+
+            <!-- Formulário de Email -->
+            <div id="step-1">
+                <div class="form-group">
+                    <label for="user-email">Seu E-mail (o mesmo do Torque Pro)</label>
+                    <input type="email" id="user-email" class="form-control" placeholder="exemplo@gmail.com" required>
+                </div>
+                <button id="btn-gerar-fatura" class="btn btn-primary btn-block">Prosseguir para Pagamento (LTC)</button>
+            </div>
+
+            <!-- Dados de Depósito -->
+            <div id="step-2" style="display: none;">
+                <div class="timer-warning">⏱️ Cotação garantida por <span id="countdown">120</span>s</div>
+
+                <div class="qr-placeholder" id="qr-box">
+                    <img id="qr-code-img" src="" alt="QR Code LTC" style="max-width: 100%; max-height: 100%;">
+                </div>
+
+                <div style="text-align: center;">
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">Envie exatamente:</span>
+                    <h2 id="amount-crypto" style="color: var(--accent); margin: 0.2rem 0;">0.00000000 LTC</h2>
+                </div>
+
+                <div class="crypto-address" id="crypto-addr">Carregando endereço...</div>
+                <div class="copy-badge" onclick="copiarEndereco()">📋 Clique aqui para copiar o endereço</div>
+
+                <div class="form-group" style="margin-top: 1.5rem;">
+                    <label for="txid-input">Hash da Transação (TXID)</label>
+                    <input type="text" id="txid-input" class="form-control" placeholder="Cole o Hash/TXID após enviar da sua carteira">
+                </div>
+                <button id="btn-confirmar-tx" class="btn btn-accent btn-block">Confirmar Pagamento</button>
+            </div>
+
+            <!-- Status do Pagamento -->
+            <div id="step-3" style="display: none; text-align: center; padding: 1.5rem 0;">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;" id="result-icon">⏳</div>
+                <h3 id="result-title">Validando Transação na Blockchain...</h3>
+                <p id="result-msg" style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;"></p>
+                <a id="btn-ir-dashboard" href="dashboard.html" class="btn btn-primary" style="margin-top: 1.5rem; display: none;">Acessar Dashboard</a>
+            </div>
         </div>
-    </nav>
-
-    <main class="container" style="max-width: 700px;">
-        <div class="card" style="margin-top: 2rem;">
-            <div class="badge">Checkout Cripto Seguro</div>
-            <h2 style="font-size: 1.8rem; margin-bottom: 0.5rem;">Assinatura Anual AutoMetrics</h2>
-            <p style="color: var(--text-muted); margin-bottom: 2rem;">Preencha seu e-mail e transfira o valor exato em Litecoin (LTC) para ativação imediata.</p>
-
-            <form id="checkout-form">
-                <div style="margin-bottom: 1.5rem;">
-                    <label style="display: block; font-size: 0.9rem; margin-bottom: 0.5rem; color: #cbd5e1;">Seu E-mail (usado no Torque Pro)</label>
-                    <input type="email" id="email" required placeholder="exemplo@email.com" style="width: 100%; padding: 0.75rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; color: #fff; font-size: 1rem;">
-                </div>
-
-                <div style="margin-bottom: 1.5rem;">
-                    <label style="display: block; font-size: 0.9rem; margin-bottom: 0.5rem; color: #cbd5e1;">Apelido do Veículo</label>
-                    <input type="text" id="apelido" placeholder="Ex: Renault Sandero 2012" style="width: 100%; padding: 0.75rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; color: #fff; font-size: 1rem;">
-                </div>
-
-                <!-- Box de Cotação Cripto -->
-                <div id="crypto-box" style="background: rgba(19, 19, 31, 0.9); border: 1px solid rgba(124, 58, 237, 0.3); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; text-align: center;">
-                    <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">Valor a Transferir (LTC)</div>
-                    <div id="ltc-amount" style="font-size: 2.2rem; font-weight: 800; color: #a78bfa; margin: 0.5rem 0;">Carregando...</div>
-                    <div id="brl-quote" style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">(Equivalente a R$ 50,00)</div>
-                    
-                    <div style="display: flex; justify-content: center; margin: 1rem 0;">
-                        <canvas id="qrcode" style="background: #fff; padding: 10px; border-radius: 8px;"></canvas>
-                    </div>
-
-                    <div style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 0.5rem;">Endereço de Depósito LTC:</div>
-                    <div id="wallet-address" style="background: var(--bg-primary); padding: 0.75rem; border-radius: 6px; font-family: monospace; font-size: 0.85rem; word-break: break-all; border: 1px solid var(--border-color); color: #38bdf8;">
-                        Carregando endereço...
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 1.5rem;">
-                    <label style="display: block; font-size: 0.9rem; margin-bottom: 0.5rem; color: #cbd5e1;">Hash da Transação (TXID da transferência)</label>
-                    <input type="text" id="txid" required placeholder="Cole o TXID gerado pela sua carteira ou exchange" style="width: 100%; padding: 0.75rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; color: #fff; font-size: 0.95rem; font-family: monospace;">
-                </div>
-
-                <button type="submit" id="btn-confirmar" class="btn btn-primary" style="width: 100%; padding: 0.9rem; font-size: 1.05rem;">Confirmar Pagamento e Ativar</button>
-            </form>
-
-            <div id="result-box" style="margin-top: 1.5rem; display: none; padding: 1rem; border-radius: 8px;"></div>
-        </div>
-    </main>
+    </div>
 
     <script>
-        const API_URL = 'http://localhost:8000';
+        const API_URL = (window.location.protocol === 'file:' || window.location.hostname === 'localhost')
+            ? 'https://node0.jerffmar.com/OBDLog'
+            : (window.location.origin + '/OBDLog');
+
+        let cotacaoAtiva = null;
+        let timerInterval = null;
 
         async function carregarCotacao() {
             try {
                 const res = await fetch(`${API_URL}/api/pagamento/cotacao?moeda=LTC`);
-                const data = await res.json();
-                document.getElementById('ltc-amount').innerText = `${data.valor_crypto_exato} LTC`;
-                document.getElementById('brl-quote').innerText = `1 LTC = R$ ${data.preco_brl.toFixed(2)} | Plano: R$ 50,00`;
-                document.getElementById('wallet-address').innerText = data.endereco_deposito;
-
-                if (data.endereco_deposito && data.endereco_deposito !== 'ENDERECO_CARTEIRA_NAO_CONFIGURADO') {
-                    QRCode.toCanvas(document.getElementById('qrcode'), `litecoin:${data.endereco_deposito}?amount=${data.valor_crypto_exato}`);
+                if (res.ok) {
+                    cotacaoAtiva = await res.json();
+                    document.getElementById('crypto-val-display').innerText = `≈ ${cotacaoAtiva.valor_crypto_com_margem.toFixed(4)} LTC`;
                 }
-            } catch (e) {
-                console.error(e);
-                document.getElementById('ltc-amount').innerText = '0.11 LTC';
+            } catch (err) {
+                console.error("Falha ao obter cotação:", err);
             }
         }
 
-        document.getElementById('checkout-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btn-confirmar');
-            const resultBox = document.getElementById('result-box');
-            btn.disabled = true;
-            btn.innerText = 'Consultando Blockchain...';
+        document.getElementById('btn-gerar-fatura').addEventListener('click', async () => {
+            const email = document.getElementById('user-email').value.trim();
+            if (!email || !email.includes('@')) {
+                alert("Por favor, informe um e-mail válido.");
+                return;
+            }
 
-            const payload = {
-                email: document.getElementById('email').value,
-                txid: document.getElementById('txid').value.trim(),
-                moeda: 'LTC'
-            };
+            await carregarCotacao();
+            if (!cotacaoAtiva) {
+                alert("Não foi possível carregar a cotação no momento.");
+                return;
+            }
+
+            document.getElementById('step-1').style.display = 'none';
+            document.getElementById('step-2').style.display = 'block';
+
+            document.getElementById('amount-crypto').innerText = `${cotacaoAtiva.valor_crypto_com_margem} LTC`;
+            document.getElementById('crypto-addr').innerText = cotacaoAtiva.endereco_deposito;
+
+            // Gerar QR code via API pública
+            const qrUri = `litecoin:${cotacaoAtiva.endereco_deposito}?amount=${cotacaoAtiva.valor_crypto_com_margem}`;
+            document.getElementById('qr-code-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrUri)}`;
+
+            iniciarContagemRegressiva(cotacaoAtiva.expira_em_segundos);
+        });
+
+        function iniciarContagemRegressiva(segundos) {
+            let tempo = segundos;
+            const el = document.getElementById('countdown');
+            clearInterval(timerInterval);
+
+            timerInterval = setInterval(() => {
+                tempo--;
+                el.innerText = tempo;
+                if (tempo <= 0) {
+                    clearInterval(timerInterval);
+                    alert("A cotação expirou. Atualizando valores...");
+                    carregarCotacao();
+                }
+            }, 1000);
+        }
+
+        function copiarEndereco() {
+            const addr = document.getElementById('crypto-addr').innerText;
+            navigator.clipboard.writeText(addr);
+            alert("Endereço copiado para a área de transferência!");
+        }
+
+        document.getElementById('btn-confirmar-tx').addEventListener('click', async () => {
+            const txid = document.getElementById('txid-input').value.trim();
+            const email = document.getElementById('user-email').value.trim();
+
+            if (!txid) {
+                alert("Por favor, insira o Hash (TXID) da transação.");
+                return;
+            }
+
+            document.getElementById('step-2').style.display = 'none';
+            document.getElementById('step-3').style.display = 'block';
 
             try {
                 const res = await fetch(`${API_URL}/api/pagamento/confirmar`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify({ email, txid, moeda: 'LTC' })
                 });
-                const data = await res.json();
 
-                resultBox.style.display = 'block';
-                if (res.ok && data.sucesso) {
-                    resultBox.style.background = 'rgba(16, 185, 129, 0.2)';
-                    resultBox.style.border = '1px solid #10b981';
-                    resultBox.style.color = '#34d399';
-                    resultBox.innerHTML = `<strong>Sucesso!</strong> ${data.mensagem}<br><a href="instrucoes.html" style="color: #fff; text-decoration: underline; margin-top: 0.5rem; display: inline-block;">Clique aqui para configurar seu Torque Pro</a>`;
+                const data = await res.json();
+                if (data.sucesso) {
+                    document.getElementById('result-icon').innerText = '🎉';
+                    document.getElementById('result-title').innerText = 'Assinatura Ativada com Sucesso!';
+                    document.getElementById('result-msg').innerText = `Transação confirmada (${data.confirmacoes} confirmações). Válido até ${new Date(data.validade).toLocaleDateString()}.`;
+                    document.getElementById('btn-ir-dashboard').style.display = 'inline-block';
                 } else {
-                    resultBox.style.background = 'rgba(239, 68, 68, 0.2)';
-                    resultBox.style.border = '1px solid #ef4444';
-                    resultBox.style.color = '#f87171';
-                    resultBox.innerText = data.detail || 'Erro ao validar transação na blockchain.';
+                    document.getElementById('result-icon').innerText = '⏳';
+                    document.getElementById('result-title').innerText = 'Aguardando Confirmações da Rede';
+                    document.getElementById('result-msg').innerText = data.mensagem;
                 }
             } catch (err) {
-                resultBox.style.display = 'block';
-                resultBox.style.background = 'rgba(239, 68, 68, 0.2)';
-                resultBox.style.color = '#f87171';
-                resultBox.innerText = 'Falha ao conectar com o servidor da API.';
-            } finally {
-                btn.disabled = false;
-                btn.innerText = 'Confirmar Pagamento e Ativar';
+                document.getElementById('result-icon').innerText = '⚠️';
+                document.getElementById('result-title').innerText = 'Erro ao Validar';
+                document.getElementById('result-msg').innerText = 'Não foi possível conectar ao servidor de validação.';
             }
         });
 
+        // Carga inicial
         carregarCotacao();
     </script>
 </body>
