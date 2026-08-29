@@ -1,9 +1,9 @@
-﻿use axum::{
+use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
     Json,
 };
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
 use sqlx::PgPool;
 use tracing::error;
@@ -238,31 +238,77 @@ pub async fn obter_rota_gps(
     let limit = query.limit.unwrap_or(3000).clamp(1, 10000);
 
     let rows = if let Some(ref sess) = query.session_id {
-        sqlx::query_as::<_, TelemetriaPonto>(
-            r#"
-            SELECT
-                timestamp,
-                rpm,
-                speed,
-                coolant_temp,
-                voltage,
-                fuel_level,
-                fuel_rate,
-                engine_load,
-                throttle_pos,
-                latitude,
-                longitude
-            FROM obd_telemetria
-            WHERE device_id = $1 AND session_id = $2 AND latitude IS NOT NULL AND longitude IS NOT NULL
-            ORDER BY timestamp ASC
-            LIMIT $3
-            "#
+        // Busca intervalo da viagem consolidada na view
+        let trip_range = sqlx::query_as::<_, (DateTime<Utc>, DateTime<Utc>)>(
+            "SELECT inicio_viagem, fim_viagem FROM vw_resumo_viagens WHERE device_id = $1 AND session_id = $2 LIMIT 1"
         )
-        .bind(device_id)
+        .bind(&device_id)
         .bind(sess)
-        .bind(limit)
-        .fetch_all(&pool)
+        .fetch_optional(&pool)
         .await
+        .map_err(|e| {
+            error!("Erro ao buscar limites da viagem: {e}");
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
+
+        if let Some((inicio, fim)) = trip_range {
+            sqlx::query_as::<_, TelemetriaPonto>(
+                r#"
+                SELECT
+                    timestamp,
+                    rpm,
+                    speed,
+                    coolant_temp,
+                    voltage,
+                    fuel_level,
+                    fuel_rate,
+                    engine_load,
+                    throttle_pos,
+                    latitude,
+                    longitude
+                FROM obd_telemetria
+                WHERE device_id = $1
+                  AND timestamp >= $2
+                  AND timestamp <= $3
+                  AND latitude IS NOT NULL
+                  AND longitude IS NOT NULL
+                ORDER BY timestamp ASC
+                LIMIT $4
+                "#
+            )
+            .bind(&device_id)
+            .bind(inicio)
+            .bind(fim)
+            .bind(limit)
+            .fetch_all(&pool)
+            .await
+        } else {
+            sqlx::query_as::<_, TelemetriaPonto>(
+                r#"
+                SELECT
+                    timestamp,
+                    rpm,
+                    speed,
+                    coolant_temp,
+                    voltage,
+                    fuel_level,
+                    fuel_rate,
+                    engine_load,
+                    throttle_pos,
+                    latitude,
+                    longitude
+                FROM obd_telemetria
+                WHERE device_id = $1 AND session_id = $2 AND latitude IS NOT NULL AND longitude IS NOT NULL
+                ORDER BY timestamp ASC
+                LIMIT $3
+                "#
+            )
+            .bind(&device_id)
+            .bind(sess)
+            .bind(limit)
+            .fetch_all(&pool)
+            .await
+        }
     } else {
         sqlx::query_as::<_, TelemetriaPonto>(
             r#"
@@ -284,7 +330,7 @@ pub async fn obter_rota_gps(
             LIMIT $2
             "#
         )
-        .bind(device_id)
+        .bind(&device_id)
         .bind(limit)
         .fetch_all(&pool)
         .await

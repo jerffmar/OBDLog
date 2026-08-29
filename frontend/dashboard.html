@@ -40,7 +40,13 @@
         .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
         .chart-title { font-size: 1.05rem; font-weight: 600; }
         .map-container { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.25rem; box-shadow: var(--shadow-md); margin-bottom: 2rem; }
-        #map-view { height: 520px; width: 100%; border-radius: var(--radius-md); background: #111827; z-index: 1; }
+        #map-view { height: 520px; width: 100%; border-radius: var(--radius-md); background: #0f172a; z-index: 1; }
+
+        /* Estilo Dark Mode para OpenStreetMap nativo (Sem Carto, Sem API Key, Sem marcas d'água) */
+        .map-dark-osm .leaflet-tile-pane {
+            filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
+        }
+
         .map-controls-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; padding: 0.8rem 1rem; background: var(--bg-dark); border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
         .timeline-slider { flex: 1; min-width: 200px; cursor: pointer; accent-color: var(--primary); }
         .stats-badge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
@@ -191,7 +197,7 @@
             </div>
 
             <div class="map-container">
-                <div id="map-view"></div>
+                <div id="map-view" class="map-dark-osm"></div>
                 <div class="map-controls-bar">
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
                         <button class="btn btn-primary" id="btn-replay-play" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">▶ Reproduzir</button>
@@ -203,22 +209,28 @@
                         <span>•</span>
                         <span>Horário: <strong id="replay-current-time" style="color: var(--text-main);">--:--:--</strong></span>
                     </div>
-                    <button class="btn btn-outline" onclick="carregarRotaGPS()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🔄 Atualizar Rota</button>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-outline" id="btn-toggle-theme" onclick="toggleMapTheme()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🌙/☀️ Tema Mapa</button>
+                        <button class="btn btn-outline" onclick="carregarRotaGPS()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">🔄 Atualizar Rota</button>
+                    </div>
                 </div>
             </div>
         </div>
 
         <div id="tab-viagens" class="tab-content">
             <div class="card" style="padding: 1.5rem;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                    <h3>Sessões de Condução Registradas</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                    <div>
+                        <h3 style="margin-bottom: 0.2rem;">Sessões de Condução Consolidadas</h3>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Viagens com intervalos menores que 15 minutos são automaticamente somadas.</p>
+                    </div>
                     <button class="btn btn-primary" onclick="carregarViagens()" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">Atualizar Lista</button>
                 </div>
                 <div style="overflow-x: auto;">
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>ID da Sessão</th>
+                                <th>Identificador</th>
                                 <th>Início da Viagem</th>
                                 <th>Duração</th>
                                 <th>Amostras</th>
@@ -370,13 +382,15 @@
             });
         }
 
+        // Inicialização do Mapa Leaflet usando OpenStreetMap 100% puro com tema escuro via CSS
         function inicializarMapaGPS() {
             if (mapInstance) return;
 
             mapInstance = L.map('map-view').setView([-23.55052, -46.633308], 13);
 
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; CARTO & OpenStreetMap',
+            // OpenStreetMap Oficial (Gratuito, sem necessidade de API Key)
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
                 maxZoom: 19
             }).addTo(mapInstance);
 
@@ -389,6 +403,11 @@
 
             mapVehicleMarker = L.marker([-23.55052, -46.633308], { icon: carIcon }).addTo(mapInstance);
             mapPathPolyline = L.polyline([], { color: '#3B82F6', weight: 5, opacity: 0.85 }).addTo(mapInstance);
+        }
+
+        function toggleMapTheme() {
+            const mapEl = document.getElementById('map-view');
+            mapEl.classList.toggle('map-dark-osm');
         }
 
         async function carregarRotaGPS(sessionId = null) {
@@ -539,7 +558,7 @@
                         const tempMax = v.temp_max_celsius != null ? `${v.temp_max_celsius.toFixed(1)} °C` : '--';
 
                         tr.innerHTML = `
-                            <td><strong style="color: var(--primary);">${v.session_id || 'Sessão Padrão'}</strong></td>
+                            <td><strong style="color: var(--primary);">${v.session_id || 'Viagem'}</strong></td>
                             <td>${dataInicio}</td>
                             <td>${duracao}</td>
                             <td>${v.total_amostras || 0}</td>
