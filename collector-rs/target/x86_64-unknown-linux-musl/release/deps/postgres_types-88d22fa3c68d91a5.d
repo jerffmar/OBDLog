@@ -1,0 +1,11 @@
+/app/target/x86_64-unknown-linux-musl/release/deps/postgres_types-88d22fa3c68d91a5.d: /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/lib.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/pg_lsn.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/private.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/special.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/type_gen.rs
+
+/app/target/x86_64-unknown-linux-musl/release/deps/libpostgres_types-88d22fa3c68d91a5.rlib: /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/lib.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/pg_lsn.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/private.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/special.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/type_gen.rs
+
+/app/target/x86_64-unknown-linux-musl/release/deps/libpostgres_types-88d22fa3c68d91a5.rmeta: /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/lib.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/pg_lsn.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/private.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/special.rs /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/type_gen.rs
+
+/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/lib.rs:
+/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/pg_lsn.rs:
+/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/private.rs:
+/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/special.rs:
+/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postgres-types-0.2.14/src/type_gen.rs:

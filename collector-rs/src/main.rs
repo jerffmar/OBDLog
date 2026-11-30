@@ -15,7 +15,7 @@ use tracing::info;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::config::Config;
-use crate::handlers::{auth, health, payment, telemetry, upload};
+use crate::handlers::{auth, health, import, payment, telemetry, upload};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -55,6 +55,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/veiculos/:device_id/historico", get(telemetry::historico_telemetria))
         .route("/api/veiculos/:device_id/viagens", get(telemetry::listar_viagens))
         .route("/api/veiculos/:device_id/rota", get(telemetry::obter_rota_gps))
+        .route("/api/import/batch", post(import::import_batch_handler))
         .route("/api/telemetria/veiculos", get(telemetry::listar_veiculos))
         .route("/api/telemetria/veiculos/:device_id/ultimo", get(telemetry::ultimo_status))
         .route("/api/telemetria/veiculos/:device_id/historico", get(telemetry::historico_telemetria))
@@ -86,3 +87,4 @@ async fn main() -> anyhow::Result<()> {
 
     Ok(())
 }
+

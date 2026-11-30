@@ -986,7 +986,7 @@
                 <span class="nav-label">Histórico de Viagens</span>
             </button>
 
-            <span class="nav-section-label">Dados</span>
+            <span class="nav-section-label">Dados & Ingestão</span>
 
             <button class="nav-btn" onclick="switchTab('tab-dados')" id="navbtn-tab-dados">
                 <div class="nav-icon">
@@ -996,6 +996,15 @@
                     </svg>
                 </div>
                 <span class="nav-label">Diagnóstico & Tabela</span>
+            </button>
+            <button class="nav-btn" onclick="switchTab('tab-importar')" id="navbtn-tab-importar">
+                <div class="nav-icon" style="background:rgba(167,139,250,0.15);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                </div>
+                <span class="nav-label">Importar Arquivos</span>
+                <span class="nav-badge" style="background:rgba(167,139,250,0.15);color:#a78bfa;">DROPBOX</span>
             </button>
         </nav>
 
@@ -1312,6 +1321,111 @@
                         </button>
                     </div>
                 </div>
+
+        <!-- ======= TAB: IMPORTAR / DROPBOX ======= -->
+        <div id="tab-importar" class="tab-panel">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+                <div>
+                    <div style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.25rem 0.65rem;border-radius:9999px;background:var(--primary-d);border:1px solid rgba(99,102,241,0.25);color:var(--violet);font-size:0.75rem;font-weight:700;margin-bottom:0.4rem;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        DROPBOX OBD2
+                    </div>
+                    <h2 style="font-size:1.5rem;font-weight:700;letter-spacing:-0.03em;">Importação de Arquivos de Viagem</h2>
+                    <p style="font-size:0.85rem;color:var(--text-2);">Os dados importados serão vinculados automaticamente ao veículo ativo: <strong id="import-target-vehicle" style="color:var(--primary);">--</strong></p>
+                </div>
+                <div style="display:flex;gap:0.6rem;align-items:center;">
+                    <button class="btn" id="btn-load-sample-dash" onclick="carregarExemploBRCDash()" style="background:rgba(167,139,250,0.15);border-color:rgba(167,139,250,0.3);color:var(--violet);font-size:0.8rem;padding:0.45rem 0.9rem;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        ⚡ Carregar Amostra (.BRC)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Supported Formats Badges -->
+            <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:1.25rem;">
+                <div style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.4rem 0.8rem;border-radius:var(--r-sm);background:var(--bg-glass);border:1px solid var(--border);font-size:0.75rem;">
+                    <span style="color:var(--violet);font-family:var(--mono);font-weight:700;">.BRC</span>
+                    <span style="color:var(--text-3);">Car Scanner (Binário de Alta Resolução)</span>
+                </div>
+                <div style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.4rem 0.8rem;border-radius:var(--r-sm);background:var(--bg-glass);border:1px solid var(--border);font-size:0.75rem;">
+                    <span style="color:var(--cyan);font-family:var(--mono);font-weight:700;">.CSV</span>
+                    <span style="color:var(--text-3);">Car Scanner (Exportação CSV)</span>
+                </div>
+                <div style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.4rem 0.8rem;border-radius:var(--r-sm);background:var(--bg-glass);border:1px solid var(--border);font-size:0.75rem;">
+                    <span style="color:var(--amber);font-family:var(--mono);font-weight:700;">.CSV</span>
+                    <span style="color:var(--text-3);">Torque Pro (Exported Log)</span>
+                </div>
+            </div>
+
+            <!-- Dropzone -->
+            <div style="border:2px dashed var(--border-hi);border-radius:var(--r-lg);background:var(--bg-glass);backdrop-filter:blur(12px);padding:2.5rem 1.5rem;text-align:center;cursor:pointer;transition:all 0.3s ease;margin-bottom:1.25rem;" id="dropzone-dash">
+                <div style="width:54px;height:54px;background:linear-gradient(135deg, var(--primary-d), rgba(34,211,238,0.08));border:1px solid var(--border-hi);border-radius:var(--r-md);display:grid;place-items:center;margin:0 auto 1rem;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.75" style="width:26px;height:26px;">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                </div>
+                <div style="font-size:1.05rem;font-weight:700;margin-bottom:0.3rem;">Arraste seus arquivos de viagem aqui ou clique para selecionar</div>
+                <div style="font-size:0.8rem;color:var(--text-3);margin-bottom:0.75rem;">Suporte instantâneo a .brc e .csv com pré-visualização de rota e estatísticas</div>
+                <div style="display:flex;gap:0.4rem;justify-content:center;">
+                    <span style="background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.2);padding:0.2rem 0.5rem;border-radius:5px;font-family:var(--mono);font-size:0.7rem;font-weight:700;color:var(--violet);">.brc</span>
+                    <span style="background:rgba(34,211,238,0.1);border:1px solid rgba(34,211,238,0.2);padding:0.2rem 0.5rem;border-radius:5px;font-family:var(--mono);font-size:0.7rem;font-weight:700;color:var(--cyan);">.csv (Car Scanner)</span>
+                    <span style="background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.2);padding:0.2rem 0.5rem;border-radius:5px;font-family:var(--mono);font-size:0.7rem;font-weight:700;color:var(--amber);">.csv (Torque Pro)</span>
+                </div>
+            </div>
+            <input type="file" id="file-input-dash" accept=".brc,.csv" multiple style="display:none;">
+
+            <!-- File List -->
+            <div id="file-list-dash" style="display:flex;flex-direction:column;gap:0.6rem;margin-bottom:1.25rem;"></div>
+
+            <!-- Preview Container -->
+            <div id="preview-section-dash" style="display:none;">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:0.75rem;margin-bottom:1.25rem;" id="stats-preview-dash"></div>
+
+                <!-- Preview Map Card -->
+                <div style="background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;backdrop-filter:blur(12px);margin-bottom:1.25rem;">
+                    <div style="padding:0.75rem 1.1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+                        <span style="font-size:0.85rem;font-weight:700;display:flex;align-items:center;gap:0.4rem;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" style="width:14px;height:14px;"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+                            Trajeto GPS do Arquivo
+                        </span>
+                        <span id="preview-source-badge-dash" style="font-size:0.72rem;color:var(--text-3);font-family:var(--mono);"></span>
+                    </div>
+                    <div id="preview-map-dash" style="height:340px;" class="map-dark"></div>
+                </div>
+
+                <!-- Preview Table Card -->
+                <div style="background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;backdrop-filter:blur(12px);margin-bottom:1.25rem;">
+                    <div style="padding:0.75rem 1.1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+                        <span style="font-size:0.85rem;font-weight:700;">Amostra dos Dados de Telemetria (primeiras 20 linhas)</span>
+                        <span id="total-rows-badge-dash" style="font-size:0.72rem;color:var(--text-3);font-family:var(--mono);"></span>
+                    </div>
+                    <div style="overflow-x:auto;max-height:260px;">
+                        <table style="width:100%;border-collapse:collapse;"><thead id="tbl-head-dash"></thead><tbody id="tbl-body-dash"></tbody></table>
+                    </div>
+                </div>
+
+                <!-- Action Bar -->
+                <div style="background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.1rem 1.3rem;backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+                    <div style="flex:1;min-width:240px;">
+                        <p id="import-summary-dash" style="font-size:0.85rem;color:var(--text-2);">Pronto para importar para o veículo ativo.</p>
+                        <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;margin-top:0.4rem;">
+                            <div id="progress-fill-dash" style="height:100%;background:linear-gradient(90deg, var(--primary), var(--cyan));border-radius:2px;width:0%;transition:width 0.4s ease;"></div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:0.6rem;">
+                        <button class="btn" onclick="resetImportDash()" style="font-size:0.8rem;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+                            Limpar
+                        </button>
+                        <button class="btn btn-primary" id="btn-import-dash" onclick="importarDadosDash()" style="font-size:0.82rem;padding:0.5rem 1.1rem;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            Importar para <span id="btn-import-vehicle-name">Veículo</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
                 <div class="table-scroll">
                     <table class="data-table">
                         <thead>
@@ -1382,6 +1496,9 @@
                 carregarViagens();
             } else if (tabId === 'tab-dados') {
                 carregarHistoricoTabela();
+            } else if (tabId === 'tab-importar') {
+                atualizarTargetVeiculoImport();
+                setTimeout(() => { if (previewMapDash) previewMapDash.invalidateSize(); }, 100);
             }
         }
 
