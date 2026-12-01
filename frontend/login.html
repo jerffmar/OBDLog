@@ -1,173 +1,328 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acesso Seguro — AutoMetrics</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Acesso Seguro — AutoMetrics Pro</title>
+    <meta name="description" content="Faça login no painel AutoMetrics Pro para acessar telemetria OBD2, GPS e diagnósticos do seu veículo em tempo real.">
+    <!-- Google Fonts: Space Grotesk + JetBrains Mono (match dashboard) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
-        .login-wrapper {
+        :root {
+            --bg-base:      #060810;
+            --bg-surface:   #0d1117;
+            --bg-elevated:  #111827;
+            --bg-glass:     rgba(17, 24, 39, 0.75);
+            --bg-glass-2:   rgba(255,255,255,0.04);
+            --border:       rgba(255, 255, 255, 0.07);
+            --border-hi:    rgba(255, 255, 255, 0.14);
+            --primary:      #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.45);
+            --primary-dim:  rgba(99, 102, 241, 0.12);
+            --cyan:         #22d3ee;
+            --cyan-glow:    rgba(34, 211, 238, 0.35);
+            --green:        #34d399;
+            --amber:        #fbbf24;
+            --red:          #f87171;
+            --violet:       #a78bfa;
+            --text-1:       #f1f5f9;
+            --text-2:       #94a3b8;
+            --text-3:       #475569;
+            --font-sans:    'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono:    'JetBrains Mono', 'Fira Code', monospace;
+            --r-sm:    8px;
+            --r-md:    12px;
+            --r-lg:    18px;
+            --r-xl:    24px;
+            --ease-spring:  cubic-bezier(0.34, 1.56, 0.64, 1);
+            --ease-smooth:  cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-base);
+            color: var(--text-1);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 1.5rem;
-            background: radial-gradient(circle at top right, rgba(59, 130, 246, 0.08), transparent 40%),
-                        radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.05), transparent 40%);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
         }
-
+        .ambient-glow {
+            position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; filter: blur(100px); opacity: 0.45;
+        }
+        .glow-1 {
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(99,102,241,0.4), transparent 70%);
+            top: -200px; right: -100px;
+            animation: floatGlow1 12s ease-in-out infinite alternate;
+        }
+        .glow-2 {
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(34,211,238,0.25), transparent 70%);
+            bottom: -150px; left: -80px;
+            animation: floatGlow2 14s ease-in-out infinite alternate;
+        }
+        .glow-3 {
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(167,139,250,0.2), transparent 70%);
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            animation: floatGlow3 10s ease-in-out infinite alternate;
+        }
+        @keyframes floatGlow1 { from { transform: translate(0,0) scale(1); } to { transform: translate(-30px, 20px) scale(1.1); } }
+        @keyframes floatGlow2 { from { transform: translate(0,0) scale(1); } to { transform: translate(25px,-30px) scale(1.08); } }
+        @keyframes floatGlow3 { from { transform: translate(-50%,-50%) scale(1); } to { transform: translate(-45%,-55%) scale(1.15); } }
+        .grid-pattern {
+            position: fixed; inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 60px 60px; pointer-events: none; z-index: 0;
+        }
+        .login-wrapper {
+            position: relative; z-index: 1; width: 100%; max-width: 480px; padding: 1.5rem;
+        }
         .login-card {
-            width: 100%;
-            max-width: 440px;
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-lg);
-            padding: 2.5rem 2rem;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-            position: relative;
+            background: var(--bg-glass); border: 1px solid var(--border-hi); border-radius: var(--r-xl);
+            padding: 2.75rem 2.25rem 2.25rem;
+            backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.03) inset, 0 1px 0 rgba(255,255,255,0.06) inset;
+            position: relative; overflow: hidden;
+            animation: cardAppear 0.6s var(--ease-spring) both;
         }
-
+        @keyframes cardAppear { from { opacity: 0; transform: translateY(20px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
         .login-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, var(--primary), var(--accent));
-            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--cyan), var(--violet));
+            border-radius: var(--r-xl) var(--r-xl) 0 0;
         }
-
-        .login-header {
-            text-align: center;
-            margin-bottom: 2rem;
+        .login-header { text-align: center; margin-bottom: 2rem; }
+        .brand-icon {
+            width: 52px; height: 52px;
+            background: linear-gradient(135deg, var(--primary), var(--cyan));
+            border-radius: 14px; display: grid; place-items: center;
+            box-shadow: 0 8px 24px var(--primary-glow); margin: 0 auto 1rem;
+            transition: transform 0.3s var(--ease-spring);
         }
-
-        .login-header .logo {
-            font-size: 2rem;
-            font-weight: 800;
-            text-decoration: none;
-            color: inherit;
-            display: inline-block;
-            margin-bottom: 0.5rem;
+        .brand-icon:hover { transform: scale(1.05) rotate(-2deg); }
+        .brand-icon svg { width: 26px; height: 26px; }
+        .login-header h1 { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 0.25rem; }
+        .login-header h1 .brand-accent {
+            background: linear-gradient(135deg, var(--primary), var(--cyan));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
         }
-
-        .login-header p {
-            color: var(--text-muted);
-            font-size: 0.95rem;
+        .login-header .subtitle { color: var(--text-2); font-size: 0.9rem; font-weight: 400; }
+        .login-header .subtitle .badge-pro {
+            display: inline-flex; align-items: center; gap: 0.3rem;
+            background: var(--primary-dim); border: 1px solid rgba(99,102,241,0.25); color: var(--violet);
+            padding: 0.15rem 0.55rem; border-radius: 9999px;
+            font-size: 0.68rem; font-weight: 700; font-family: var(--font-mono);
+            letter-spacing: 0.08em; text-transform: uppercase; vertical-align: middle; margin-left: 0.25rem;
         }
-
-        .input-group {
-            position: relative;
+        .form-group { margin-bottom: 1.25rem; }
+        .form-group label {
+            display: flex; align-items: center; gap: 0.4rem;
+            font-size: 0.78rem; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.08em; color: var(--text-3); margin-bottom: 0.5rem;
         }
-
-        .input-group .toggle-pass {
-            position: absolute;
-            right: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            cursor: pointer;
-            font-size: 1.1rem;
-            padding: 0;
+        .form-group label svg { width: 14px; height: 14px; opacity: 0.7; }
+        .form-control {
+            width: 100%; background: var(--bg-glass-2); border: 1px solid var(--border-hi);
+            color: var(--text-1); padding: 0.75rem 1rem; border-radius: var(--r-md);
+            font-size: 0.95rem; font-family: var(--font-sans); outline: none;
+            transition: all 0.25s ease;
         }
-        .input-group .toggle-pass:hover {
-            color: var(--text-main);
+        .form-control::placeholder { color: var(--text-3); font-size: 0.88rem; }
+        .form-control:hover { border-color: rgba(255,255,255,0.2); }
+        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-dim), 0 0 20px rgba(99,102,241,0.1); }
+        .input-group { position: relative; }
+        .input-group .form-control { padding-right: 48px; }
+        .toggle-pass {
+            position: absolute; right: 1px; top: 1px; bottom: 1px; width: 44px;
+            background: transparent; border: none; border-left: 1px solid var(--border);
+            color: var(--text-3); cursor: pointer; font-size: 1.05rem;
+            display: grid; place-items: center; border-radius: 0 var(--r-md) var(--r-md) 0;
+            transition: all 0.2s ease;
         }
-
+        .toggle-pass:hover { color: var(--text-1); background: var(--bg-glass-2); }
+        .remember-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+        .remember-label {
+            display: flex; align-items: center; gap: 0.6rem; cursor: pointer;
+            color: var(--text-2); font-size: 0.85rem; font-weight: 400; user-select: none;
+        }
+        .custom-check {
+            width: 18px; height: 18px; border: 1.5px solid var(--border-hi); border-radius: 5px;
+            background: var(--bg-glass-2); display: grid; place-items: center;
+            transition: all 0.2s ease; flex-shrink: 0;
+        }
+        .custom-check svg { width: 12px; height: 12px; stroke: var(--primary); opacity: 0; transition: opacity 0.15s ease; }
+        .remember-label input { display: none; }
+        .remember-label input:checked + .custom-check { border-color: var(--primary); background: var(--primary-dim); }
+        .remember-label input:checked + .custom-check svg { opacity: 1; }
+        .btn-login {
+            width: 100%; padding: 0.85rem 1.5rem;
+            background: linear-gradient(135deg, var(--primary), #4f46e5); color: #fff; border: none;
+            border-radius: var(--r-md); font-family: var(--font-sans); font-size: 0.95rem; font-weight: 600;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+            box-shadow: 0 4px 20px var(--primary-glow);
+            transition: all 0.25s var(--ease-smooth); position: relative; overflow: hidden;
+        }
+        .btn-login::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.12) 50%, transparent 60%);
+            transform: translateX(-100%); transition: transform 0.6s ease;
+        }
+        .btn-login:hover::before { transform: translateX(100%); }
+        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(99,102,241,0.55); }
+        .btn-login:active { transform: translateY(0); }
+        .btn-login:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-login svg { width: 18px; height: 18px; transition: transform 0.2s ease; }
+        .btn-login:hover svg { transform: translateX(3px); }
         .alert-error {
-            background: rgba(239, 68, 68, 0.15);
-            border: 1px solid rgba(239, 68, 68, 0.3);
-            color: #F87171;
-            padding: 0.8rem 1rem;
-            border-radius: var(--radius-sm);
-            font-size: 0.9rem;
-            margin-bottom: 1.5rem;
-            display: none;
+            background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.2); color: var(--red);
+            padding: 0.75rem 1rem; border-radius: var(--r-sm); font-size: 0.85rem;
+            margin-bottom: 1.25rem; display: none; align-items: center; gap: 0.5rem;
+            animation: shake 0.4s ease;
         }
-
+        .alert-error.visible { display: flex; }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
         .login-info-box {
-            background: var(--bg-dark);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            padding: 0.9rem;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            margin-top: 1.5rem;
-            line-height: 1.5;
+            background: var(--bg-glass-2); border: 1px solid var(--border); border-radius: var(--r-md);
+            padding: 1rem 1.1rem; font-size: 0.8rem; color: var(--text-2); margin-top: 1.5rem;
+            line-height: 1.6; display: flex; gap: 0.75rem; align-items: flex-start;
         }
-
-        .login-info-box strong {
-            color: var(--text-main);
+        .login-info-box .info-icon {
+            width: 32px; height: 32px; background: var(--primary-dim);
+            border: 1px solid rgba(99,102,241,0.2); border-radius: var(--r-sm);
+            display: grid; place-items: center; flex-shrink: 0;
         }
-
+        .login-info-box .info-icon svg { width: 16px; height: 16px; stroke: var(--primary); }
+        .login-info-box strong { color: var(--text-1); }
         .login-footer {
-            text-align: center;
-            margin-top: 1.8rem;
-            font-size: 0.85rem;
-            color: var(--text-muted);
+            text-align: center; margin-top: 1.75rem; font-size: 0.82rem;
+            color: var(--text-3); line-height: 1.8;
         }
-
-        .login-footer a {
-            color: var(--primary);
-            text-decoration: none;
-            font-weight: 600;
+        .login-footer a { color: var(--primary); text-decoration: none; font-weight: 600; transition: color 0.2s ease; }
+        .login-footer a:hover { color: var(--violet); text-decoration: underline; }
+        .divider {
+            display: flex; align-items: center; gap: 0.75rem; margin: 1.5rem 0;
+            color: var(--text-3); font-size: 0.75rem; font-weight: 500;
+            text-transform: uppercase; letter-spacing: 0.08em;
         }
-        .login-footer a:hover {
-            text-decoration: underline;
+        .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+        .feature-pills { display: flex; justify-content: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+        .feature-pill {
+            display: inline-flex; align-items: center; gap: 0.3rem;
+            padding: 0.3rem 0.65rem; border-radius: 9999px;
+            background: var(--bg-glass-2); border: 1px solid var(--border);
+            font-size: 0.7rem; color: var(--text-2); font-weight: 500;
+        }
+        .feature-pill svg { width: 11px; height: 11px; }
+        @media (max-width: 520px) {
+            .login-card { padding: 2rem 1.5rem 1.75rem; border-radius: var(--r-lg); }
+            .login-header h1 { font-size: 1.4rem; }
         }
     </style>
 </head>
 <body>
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+    <div class="ambient-glow glow-3"></div>
+    <div class="grid-pattern"></div>
+
     <div class="login-wrapper">
         <div class="login-card">
             <div class="login-header">
-                <a href="index.html" class="logo">
-                    <span style="color: var(--primary);">Auto</span>Metrics
-                </a>
-                <h2>Acesso ao Painel</h2>
-                <p>Insira suas credenciais do Torque Pro</p>
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polygon points="10 8 16 12 10 16 10 8" fill="white" stroke="none"/>
+                    </svg>
+                </div>
+                <h1><span class="brand-accent">Auto</span>Metrics</h1>
+                <p class="subtitle">Acesso ao Cockpit de Telemetria <span class="badge-pro">PRO</span></p>
             </div>
 
-            <!-- Alerta de Erro -->
-            <div id="login-error" class="alert-error"></div>
+            <div id="login-error" class="alert-error">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;flex-shrink:0;">
+                    <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+                <span id="login-error-text"></span>
+            </div>
 
-            <form id="form-login">
+            <form id="form-login" autocomplete="on">
                 <div class="form-group">
-                    <label for="input-email">E-mail de Login</label>
-                    <input type="email" id="input-email" class="form-control" placeholder="exemplo@gmail.com" required autocomplete="username">
+                    <label for="input-email">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                        E-mail de Login
+                    </label>
+                    <input type="email" id="input-email" class="form-control" placeholder="seu-email@gmail.com" required autocomplete="username">
                 </div>
-
                 <div class="form-group">
-                    <label for="input-device">Senha / Device ID</label>
+                    <label for="input-device">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        Senha / Device ID
+                    </label>
                     <div class="input-group">
-                        <input type="password" id="input-device" class="form-control" placeholder="Ex: SANDERO_2012_TEST" required autocomplete="current-password" style="padding-right: 40px;">
-                        <button type="button" class="toggle-pass" id="btn-toggle-pass" title="Exibir/Ocultar Senha">👁️</button>
+                        <input type="password" id="input-device" class="form-control" placeholder="Ex: SANDERO_2012_TEST" required autocomplete="current-password">
+                        <button type="button" class="toggle-pass" id="btn-toggle-pass" title="Exibir/Ocultar Senha">
+                            <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:18px;height:18px;">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
-
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; font-size: 0.85rem;">
-                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-muted); text-transform: none; letter-spacing: 0; font-weight: normal; margin-bottom: 0;">
-                        <input type="checkbox" id="check-lembrar" checked style="cursor: pointer;">
-                        Lembrar minhas credenciais
+                <div class="remember-row">
+                    <label class="remember-label">
+                        <input type="checkbox" id="check-lembrar" checked>
+                        <span class="custom-check">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </span>
+                        Lembrar credenciais
                     </label>
                 </div>
-
-                <button type="submit" id="btn-submit-login" class="btn btn-primary btn-block" style="padding: 0.8rem; font-size: 1rem;">
-                    Entrar no Dashboard
+                <button type="submit" id="btn-submit-login" class="btn-login">
+                    <span id="btn-login-text">Entrar no Dashboard</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                    </svg>
                 </button>
             </form>
 
             <div class="login-info-box">
-                💡 <strong>Como funciona o acesso?</strong><br>
-                Utilize o <strong>User Email</strong> configurado no aplicativo Torque Pro como login, e o <strong>Device ID</strong> do seu veículo cadastrado como senha de acesso.
+                <div class="info-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                </div>
+                <div>
+                    <strong>Como funciona o acesso?</strong><br>
+                    Utilize o <strong>User Email</strong> configurado no aplicativo Torque Pro como login, e o <strong>Device ID</strong> do seu veículo cadastrado como senha de acesso.
+                </div>
+            </div>
+
+            <div class="divider">ou</div>
+
+            <div class="feature-pills">
+                <span class="feature-pill">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/></svg>
+                    GPS em Tempo Real
+                </span>
+                <span class="feature-pill">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    Telemetria OBD2
+                </span>
+                <span class="feature-pill">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    Import .BRC/.CSV
+                </span>
             </div>
 
             <div class="login-footer">
                 Não tem uma assinatura ativa? <a href="checkout.html">Ativar plano Pro</a><br>
-                <a href="instrucoes.html" style="display: inline-block; margin-top: 0.5rem; color: var(--text-muted);">Como configurar o Torque Pro?</a>
+                <a href="instrucoes.html" style="color: var(--text-3);">Como configurar o Torque Pro?</a>
             </div>
         </div>
     </div>
@@ -182,46 +337,44 @@
         if (savedAuth) {
             try {
                 const parsed = JSON.parse(savedAuth);
-                if (parsed && parsed.email) {
-                    document.getElementById('input-email').value = parsed.email;
-                }
-                if (parsed && parsed.device_id) {
-                    document.getElementById('input-device').value = parsed.device_id;
-                }
+                if (parsed && parsed.email) document.getElementById('input-email').value = parsed.email;
+                if (parsed && parsed.device_id) document.getElementById('input-device').value = parsed.device_id;
             } catch(e) {}
         }
 
         // Toggle visualização de senha
+        let passVisible = false;
         document.getElementById('btn-toggle-pass').addEventListener('click', () => {
             const passInput = document.getElementById('input-device');
-            if (passInput.type === 'password') {
-                passInput.type = 'text';
-                document.getElementById('btn-toggle-pass').innerText = '🙈';
-            } else {
-                passInput.type = 'password';
-                document.getElementById('btn-toggle-pass').innerText = '👁️';
-            }
+            const eyeIcon = document.getElementById('eye-icon');
+            passVisible = !passVisible;
+            passInput.type = passVisible ? 'text' : 'password';
+            eyeIcon.innerHTML = passVisible
+                ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+                : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
         });
 
         // Submit do Login
         document.getElementById('form-login').addEventListener('submit', async (e) => {
             e.preventDefault();
             const errBox = document.getElementById('login-error');
+            const errText = document.getElementById('login-error-text');
             const submitBtn = document.getElementById('btn-submit-login');
-            errBox.style.display = 'none';
+            const btnText = document.getElementById('btn-login-text');
+            errBox.classList.remove('visible');
 
             const email = document.getElementById('input-email').value.trim();
             const device_id = document.getElementById('input-device').value.trim();
             const lembrar = document.getElementById('check-lembrar').checked;
 
             if (!email || !device_id) {
-                errBox.innerText = "Por favor, preencha o E-mail e o Device ID.";
-                errBox.style.display = 'block';
+                errText.innerText = "Por favor, preencha o E-mail e o Device ID.";
+                errBox.classList.add('visible');
                 return;
             }
 
             submitBtn.disabled = true;
-            submitBtn.innerText = "Autenticando...";
+            btnText.innerText = "Autenticando...";
 
             try {
                 const res = await fetch(`${API_URL}/api/auth/login`, {
@@ -229,40 +382,33 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email, device_id })
                 });
-
                 const data = await res.json();
 
                 if (res.ok && data.sucesso) {
                     const sessionData = {
-                        token: data.token,
-                        email: data.email,
-                        device_id: data.device_id,
-                        cliente_id: data.cliente_id,
-                        veiculo_apelido: data.veiculo_apelido,
+                        token: data.token, email: data.email, device_id: data.device_id,
+                        cliente_id: data.cliente_id, veiculo_apelido: data.veiculo_apelido,
                         login_em: new Date().toISOString()
                     };
-
                     sessionStorage.setItem('autometrics_session', JSON.stringify(sessionData));
+                    if (lembrar) localStorage.setItem('autometrics_auth', JSON.stringify(sessionData));
+                    else localStorage.removeItem('autometrics_auth');
 
-                    if (lembrar) {
-                        localStorage.setItem('autometrics_auth', JSON.stringify(sessionData));
-                    } else {
-                        localStorage.removeItem('autometrics_auth');
-                    }
-
-                    // Redireciona para o dashboard protegido
-                    window.location.href = 'dashboard.html';
+                    btnText.innerText = "\u2713 Redirecionando...";
+                    submitBtn.style.background = 'linear-gradient(135deg, #34d399, #059669)';
+                    submitBtn.style.boxShadow = '0 4px 20px rgba(52, 211, 153, 0.4)';
+                    setTimeout(() => { window.location.href = 'dashboard.html'; }, 400);
                 } else {
-                    errBox.innerText = data.mensagem || "Credenciais inválidas. Verifique seu e-mail e Device ID.";
-                    errBox.style.display = 'block';
+                    errText.innerText = data.mensagem || "Credenciais inválidas. Verifique seu e-mail e Device ID.";
+                    errBox.classList.add('visible');
                     submitBtn.disabled = false;
-                    submitBtn.innerText = "Entrar no Dashboard";
+                    btnText.innerText = "Entrar no Dashboard";
                 }
             } catch (err) {
-                errBox.innerText = "Falha de conexão com o servidor de autenticação.";
-                errBox.style.display = 'block';
+                errText.innerText = "Falha de conexão com o servidor de autenticação.";
+                errBox.classList.add('visible');
                 submitBtn.disabled = false;
-                submitBtn.innerText = "Entrar no Dashboard";
+                btnText.innerText = "Entrar no Dashboard";
             }
         });
     </script>

@@ -1,0 +1,31 @@
+[package]
+name = "mcp-elm327-sim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "mcp_elm327_sim"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mcp-elm327-sim"
+path = "src/main.rs"
+
+[[bin]]
+name = "ferrum-elm327-sim"
+path = "src/windows_app.rs"
+
+[dependencies]
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Devices_Bluetooth",
+    "Win32_Foundation",
+    "Win32_Networking_WinSock",
+    "Win32_System_Com",
+    "Win32_System_Console",
+] }

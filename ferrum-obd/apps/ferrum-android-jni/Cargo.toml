@@ -1,0 +1,21 @@
+[package]
+name = "ferrum-android-jni"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "ferrum_android_jni"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+obd-transport = { path = "../../crates/obd-transport", default-features = false }
+obd-protocol = { path = "../../crates/obd-protocol" }
+obd-math = { path = "../../crates/obd-math" }
+obd-pids = { path = "../../crates/obd-pids" }
+obd-telemetry = { path = "../../crates/obd-telemetry" }
+mcp-elm327-sim = { path = "../mcp-elm327-sim" }

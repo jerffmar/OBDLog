@@ -1,0 +1,9 @@
+[package]
+name = "obd-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+obd-transport = { path = "../obd-transport", default-features = false }
+tokio = { workspace = true }

@@ -1,4 +1,4 @@
-﻿.env
+.env
 __pycache__/
 *.py[cod]
 *$py.class
@@ -11,3 +11,10 @@ data/
 htmlcov/
 dist/
 build/
+**/target/
+**/target-linux/
+*.tlog
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties

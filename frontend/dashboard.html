@@ -1322,7 +1322,25 @@
                     </div>
                 </div>
 
-        <!-- ======= TAB: IMPORTAR / DROPBOX ======= -->
+        
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th><th>RPM</th><th>Velocidade</th><th>Temp</th>
+                                <th>Bateria</th><th>Combustível</th><th>Carga Motor</th><th>TPS</th>
+                                <th>Latitude</th><th>Longitude</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-telemetria">
+                            <tr><td colspan="10"><div class="empty-state"><p>Carregando amostras...</p></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+<!-- ======= TAB: IMPORTAR / DROPBOX ======= -->
         <div id="tab-importar" class="tab-panel">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
                 <div>
@@ -1968,7 +1986,407 @@
         // ===== BOOT =====
         inicializarGraficos();
         carregarVeiculos();
-        setInterval(fetchUltimaTelemetria, 1000);
+        
+        // ==========================================
+        // ===== INTEGRATED DROPBOX / IMPORT TAB =====
+        // ==========================================
+        let parsedFilesDash = [];
+        let previewMapDash = null;
+
+        function atualizarTargetVeiculoImport() {
+            const el = document.getElementById('import-target-vehicle');
+            const btnName = document.getElementById('btn-import-vehicle-name');
+            const targetName = veiculoAtual || (currentUser ? currentUser.device_id : '--');
+            if (el) el.textContent = targetName;
+            if (btnName) btnName.textContent = targetName;
+        }
+
+        (function initDropzoneDash() {
+            const dropzoneDash = document.getElementById('dropzone-dash');
+            const fileInputDash = document.getElementById('file-input-dash');
+            if (!dropzoneDash || !fileInputDash) return;
+            dropzoneDash.addEventListener('click', () => fileInputDash.click());
+            fileInputDash.addEventListener('change', e => handleFilesDash(e.target.files));
+            dropzoneDash.addEventListener('dragenter', e => { e.preventDefault(); dropzoneDash.style.borderColor = 'var(--primary)'; });
+            dropzoneDash.addEventListener('dragover', e => { e.preventDefault(); dropzoneDash.style.borderColor = 'var(--primary)'; });
+            dropzoneDash.addEventListener('dragleave', e => { if (!dropzoneDash.contains(e.relatedTarget)) dropzoneDash.style.borderColor = 'var(--border-hi)'; });
+            dropzoneDash.addEventListener('drop', e => {
+                e.preventDefault();
+                dropzoneDash.style.borderColor = 'var(--border-hi)';
+                handleFilesDash(e.dataTransfer.files);
+            });
+        })();
+
+        async function carregarExemploBRCDash() {
+            try {
+                const res = await fetch('sample.brc');
+                if (!res.ok) throw new Error('Amostra não encontrada');
+                const blob = await res.blob();
+                const file = new File([blob], '2018-10-15 08-01-45.brc');
+                handleFilesDash([file]);
+            } catch(e) {
+                alert('Erro ao carregar amostra: ' + e.message);
+            }
+        }
+
+        function handleFilesDash(files) {
+            atualizarTargetVeiculoImport();
+            for (const f of files) {
+                const ext = f.name.split('.').pop().toLowerCase();
+                if (!['brc','csv'].includes(ext)) { alert('Formato não suportado: .' + ext); continue; }
+                if (parsedFilesDash.find(p => p.name === f.name)) continue;
+                addFileItemDash(f);
+                (ext === 'brc' ? parseBRCDash(f) : parseCSVDash(f)).catch(e => {
+                    setFileStatusDash(f.name, 'error', 'Erro: ' + e.message);
+                });
+            }
+        }
+
+        function fileIdDash(name) { return 'fid_' + name.replace(/[^a-z0-9]/gi, '_'); }
+
+        function addFileItemDash(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            const id = fileIdDash(file.name);
+            const list = document.getElementById('file-list-dash');
+            if (!list) return;
+            const el = document.createElement('div');
+            el.className = 'file-item'; el.id = id;
+            el.innerHTML = '<div class="file-icon ' + (ext === 'brc' ? 'fi-brc' : 'fi-csv') + '">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' +
+                '</div><div class="file-meta"><div class="file-name">' + file.name + '</div>' +
+                '<div class="file-pills" id="fp_' + id + '"><span class="pill">Detectando...</span>' +
+                '<span class="pill">' + (file.size/1024).toFixed(1) + ' KB</span></div></div>' +
+                '<div id="fs_' + id + '"><span class="status-badge sb-parsing">Analisando</span></div>' +
+                '<button class="btn-rm" onclick="removeFileDash(\'' + file.name.replace(/'/g,"\\'") + '\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>';
+            list.appendChild(el);
+        }
+
+        function setFileStatusDash(name, type, label) {
+            const id = fileIdDash(name);
+            const el = document.getElementById('fs_' + id);
+            if (!el) return;
+            const cls = {parsing:'sb-parsing', ready:'sb-ready', error:'sb-error', uploading:'sb-uploading', done:'sb-done'};
+            el.innerHTML = '<span class="status-badge ' + (cls[type]||'') + '">' + label + '</span>';
+        }
+
+        function removeFileDash(name) {
+            parsedFilesDash = parsedFilesDash.filter(f => f.name !== name);
+            var fEl = document.getElementById(fileIdDash(name));
+            if (fEl) fEl.remove();
+            if (parsedFilesDash.length > 0) updatePreviewDash(parsedFilesDash[parsedFilesDash.length-1]);
+            else { var ps = document.getElementById('preview-section-dash'); if(ps) ps.style.display = 'none'; }
+        }
+
+        async function parseCSVDash(file) {
+            var text = await file.text();
+            var firstLine = text.split('\n')[0] || '';
+            var TORQUE_DEFS = {
+                timestamp: ['GPS Time','Device Time','Timestamp','time'],
+                latitude: ['GPS Latitude','Latitude','GPS Lat'],
+                longitude: ['GPS Longitude','Longitude','GPS Lon'],
+                speed: ['Speed (OBD)(km/h)','GPS Speed (Meters/second)','Speed (km/h)','speed'],
+                rpm: ['Engine RPM(rpm)','RPM(rpm)','rpm'],
+                coolant_temp: ['Coolant temperature(\u00b0C)','ECT'],
+                voltage: ['Voltage(V)','Battery voltage(V)'],
+                fuel_level: ['Fuel level(%)'], engine_load: ['Engine Load(%)'], throttle_pos: ['Throttle position(%)']
+            };
+            var CARSCANNER_DEFS = {
+                timestamp: ['datetime','Date/Time','Timestamp','time'],
+                latitude: ['Latitude','latitude','GPS Lat'],
+                longitude: ['Longitude','longitude','GPS Lon'],
+                speed: ['Speed','Vehicle Speed','speed (km/h)'],
+                rpm: ['Engine RPM','RPM','Engine speed'],
+                coolant_temp: ['Coolant Temperature','Engine Coolant Temperature'],
+                voltage: ['Battery Voltage','voltage'],
+                fuel_level: ['Fuel Level'], engine_load: ['Engine Load'], throttle_pos: ['Throttle Position']
+            };
+            var isTorque = /gps time|device time|gps latitude/i.test(firstLine);
+            var defs = isTorque ? TORQUE_DEFS : CARSCANNER_DEFS;
+            var source = isTorque ? 'Torque Pro' : 'Car Scanner CSV';
+            var lines = text.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+            if (lines.length < 2) throw new Error('Arquivo vazio');
+            var headers = lines[0].split(',').map(function(h){return h.trim().replace(/^"|"$/g,'');});
+            var rows = [];
+            for (var i = 1; i < lines.length; i++) {
+                var vals = lines[i].split(',').map(function(v){return v.trim().replace(/^"|"$/g,'');});
+                if (vals.length < 2) continue;
+                var r = {}; headers.forEach(function(h, idx){ r[h] = vals[idx] || ''; });
+                rows.push(r);
+            }
+            var mapping = {};
+            Object.keys(defs).forEach(function(k) {
+                var f = headers.find(function(h){ return defs[k].some(function(c){ return h.toLowerCase() === c.toLowerCase() || h.toLowerCase().indexOf(c.toLowerCase()) !== -1; }); });
+                if (f) mapping[k] = f;
+            });
+            finalizeDash({ name: file.name, source: source, rows: rows, headers: headers.slice(0, 12), mapping: mapping });
+        }
+
+        async function parseBRCDash(file) {
+            var buf = new Uint8Array(await file.arrayBuffer());
+            var view = new DataView(buf.buffer);
+            var dec = new TextDecoder('utf-8');
+            var startMs = Date.now();
+            var dateMatch = file.name.match(/(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})-(\d{2})/);
+            if (dateMatch) {
+                startMs = new Date(dateMatch[1]+'-'+dateMatch[2]+'-'+dateMatch[3]+'T'+dateMatch[4]+':'+dateMatch[5]+':'+dateMatch[6]).getTime();
+            }
+            var pos = 0;
+            function read7BitStr() {
+                if (pos >= buf.length) return '';
+                var len = 0, shift = 0;
+                while (pos < buf.length) {
+                    var b = buf[pos++];
+                    len |= (b & 0x7f) << shift;
+                    if ((b & 0x80) === 0) break;
+                    shift += 7;
+                }
+                if (pos + len > buf.length) len = buf.length - pos;
+                var s = dec.decode(buf.subarray(pos, pos + len));
+                pos += len;
+                return s;
+            }
+            var magic = read7BitStr();
+            if (magic.indexOf('CARSCANNER') === -1) throw new Error('Formato .BRC inválido');
+            var ver = view.getUint32(pos, true); pos += 4;
+            var vin = read7BitStr();
+            var carName = read7BitStr();
+            var profile = read7BitStr();
+            var proto = read7BitStr();
+            var adapter = read7BitStr();
+            pos += 8;
+            var SENSOR_DEF = 0x00D56190, DATA_POINT = 0x01274350, GPS_DATA_M = 0x1F76FB5C;
+            var sensors = {};
+            var gpsPoints = [];
+            var aggregatedRows = [];
+            var currentSecond = -1, currentRow = null;
+            while (pos + 4 <= buf.length) {
+                var marker = view.getUint32(pos, true); pos += 4;
+                if (marker === SENSOR_DEF) {
+                    if (pos + 4 > buf.length) break;
+                    var sid = view.getUint32(pos, true); pos += 4;
+                    var full = read7BitStr(), short_ = read7BitStr();
+                    if (pos + 4 > buf.length) break;
+                    var unitId = view.getUint32(pos, true); pos += 4;
+                    sensors[sid] = { full: full, short: short_, unitId: unitId };
+                } else if (marker === DATA_POINT) {
+                    if (pos + 20 > buf.length) break;
+                    var ts = view.getFloat64(pos, true); pos += 8;
+                    var sid2 = view.getUint32(pos, true); pos += 4;
+                    var val = view.getFloat64(pos, true); pos += 8;
+                    var sec = Math.floor(ts);
+                    if (sec !== currentSecond) {
+                        if (currentRow) aggregatedRows.push(currentRow);
+                        currentSecond = sec;
+                        currentRow = { ts: ts, timestamp: new Date(startMs + ts * 1000).toISOString() };
+                    }
+                    var s = sensors[sid2];
+                    if (s && currentRow) currentRow[s.short || s.full] = val;
+                } else if (marker === GPS_DATA_M) {
+                    if (pos + 24 > buf.length) break;
+                    var gts = view.getFloat64(pos, true); pos += 8;
+                    var lat = view.getFloat64(pos, true); pos += 8;
+                    var lon = view.getFloat64(pos, true); pos += 8;
+                    if (lat !== 0 || lon !== 0) {
+                        gpsPoints.push({ ts: gts, latitude: lat, longitude: lon, timestamp: new Date(startMs + gts * 1000).toISOString() });
+                    }
+                } else {
+                    pos -= 3;
+                }
+            }
+            if (currentRow) aggregatedRows.push(currentRow);
+            var gi = 0;
+            aggregatedRows.forEach(function(r) {
+                while (gi < gpsPoints.length && gpsPoints[gi].ts < r.ts) gi++;
+                if (gi < gpsPoints.length && Math.abs(gpsPoints[gi].ts - r.ts) < 2.0) {
+                    r.latitude = gpsPoints[gi].latitude;
+                    r.longitude = gpsPoints[gi].longitude;
+                }
+            });
+            var sensorNames = [];
+            Object.values(sensors).forEach(function(s){ var n = s.short || s.full; if(n && sensorNames.indexOf(n)===-1) sensorNames.push(n); });
+            var headers = ['timestamp'].concat(sensorNames);
+            var mapping = { timestamp: 'timestamp', latitude: 'latitude', longitude: 'longitude' };
+            headers.forEach(function(h) {
+                var l = h.toLowerCase();
+                if (/speed|km\/h|kph/.test(l)) mapping.speed = h;
+                if (/rpm/.test(l)) mapping.rpm = h;
+                if (/coolant|temp|ect/.test(l)) mapping.coolant_temp = h;
+                if (/volt|battery/.test(l)) mapping.voltage = h;
+                if (/fuel.*lev/.test(l)) mapping.fuel_level = h;
+                if (/load/.test(l)) mapping.engine_load = h;
+                if (/throttle|tps/.test(l)) mapping.throttle_pos = h;
+            });
+            finalizeDash({
+                name: file.name,
+                source: 'Car Scanner BRC v' + ver + (profile ? ' \u2014 ' + profile : ''),
+                rows: aggregatedRows,
+                headers: headers.slice(0, 12),
+                mapping: mapping,
+                gpsRowsOverride: gpsPoints,
+                meta: { vin: vin, carName: carName, profile: profile }
+            });
+        }
+
+        function finalizeDash(parsed) {
+            var id = fileIdDash(parsed.name);
+            var latKey = parsed.mapping.latitude, lonKey = parsed.mapping.longitude;
+            var gpsRows = parsed.gpsRowsOverride || parsed.rows.filter(function(r) {
+                var la = parseFloat(r[latKey]), lo = parseFloat(r[lonKey]);
+                return !isNaN(la) && !isNaN(lo) && (la !== 0 || lo !== 0);
+            }).map(function(r){ return { latitude: parseFloat(r[latKey]), longitude: parseFloat(r[lonKey]), timestamp: r[parsed.mapping.timestamp] }; });
+            var duration = '--';
+            var tsKey = parsed.mapping.timestamp;
+            if (tsKey && parsed.rows.length > 1) {
+                var t0 = new Date(parsed.rows[0][tsKey]), t1 = new Date(parsed.rows[parsed.rows.length-1][tsKey]);
+                if (!isNaN(t0) && !isNaN(t1) && t1 > t0) {
+                    var secs = Math.round((t1 - t0) / 1000);
+                    duration = secs >= 60 ? Math.round(secs/60) + ' min' : secs + 's';
+                }
+            }
+            parsed.stats = { rows: parsed.rows.length, gpsPoints: gpsRows.length, duration: duration, gpsRows: gpsRows };
+            var fp = document.getElementById('fp_' + id);
+            if (fp) {
+                fp.innerHTML = '<span class="pill" style="color:var(--violet);">' + parsed.source.split('\u2014')[0].trim() + '</span>' +
+                    '<span class="pill" style="color:var(--cyan);">' + parsed.rows.length.toLocaleString() + ' regs</span>' +
+                    (gpsRows.length > 0 ? '<span class="pill" style="color:var(--green);">' + gpsRows.length.toLocaleString() + ' GPS</span>' : '') +
+                    '<span class="pill" style="color:var(--amber);">' + duration + '</span>';
+            }
+            setFileStatusDash(parsed.name, 'ready', 'Pronto');
+            parsedFilesDash.push(parsed);
+            updatePreviewDash(parsed);
+        }
+
+        function updatePreviewDash(parsed) {
+            document.getElementById('preview-section-dash').style.display = 'block';
+            document.getElementById('preview-source-badge-dash').textContent = parsed.source;
+            document.getElementById('total-rows-badge-dash').textContent = parsed.stats.rows.toLocaleString() + ' registros';
+            var speeds = [], rpms = [], temps = [];
+            var m = parsed.mapping, rows = parsed.rows;
+            rows.forEach(function(r) {
+                var spd = parseFloat(r[m.speed]); if (!isNaN(spd) && spd > 0) speeds.push(spd);
+                var rpm = parseFloat(r[m.rpm]); if (!isNaN(rpm) && rpm > 0) rpms.push(rpm);
+                var tmp = parseFloat(r[m.coolant_temp]); if (!isNaN(tmp)) temps.push(tmp);
+            });
+            function maxArr(arr) { return arr.length ? Math.max.apply(null, arr) : null; }
+            function avgArr(arr) { return arr.length ? arr.reduce(function(a,b){return a+b;},0)/arr.length : null; }
+            function fmt(v, suf, dec) { return v != null ? v.toFixed(dec||0) + suf : '--'; }
+            document.getElementById('stats-preview-dash').innerHTML =
+                '<div class="stat-card"><div class="stat-label">Registros</div><div class="stat-val cv-primary" style="font-size:1.15rem;">' + parsed.stats.rows.toLocaleString() + '</div></div>' +
+                '<div class="stat-card"><div class="stat-label">Pontos GPS</div><div class="stat-val cv-green" style="font-size:1.15rem;">' + parsed.stats.gpsPoints.toLocaleString() + '</div></div>' +
+                '<div class="stat-card"><div class="stat-label">Duração</div><div class="stat-val cv-amber" style="font-size:1.15rem;">' + parsed.stats.duration + '</div></div>' +
+                '<div class="stat-card"><div class="stat-label">Vel. Máx</div><div class="stat-val cv-amber" style="font-size:1.15rem;">' + fmt(maxArr(speeds),' km/h',0) + '</div></div>' +
+                '<div class="stat-card"><div class="stat-label">Vel. Média</div><div class="stat-val cv-cyan" style="font-size:1.15rem;">' + fmt(avgArr(speeds),' km/h',0) + '</div></div>' +
+                '<div class="stat-card"><div class="stat-label">RPM Máx</div><div class="stat-val cv-violet" style="font-size:1.15rem;">' + (maxArr(rpms) != null ? Math.round(maxArr(rpms)).toLocaleString() : '--') + '</div></div>' +
+                '<div class="stat-card"><div class="stat-label">Temp. Máx</div><div class="stat-val cv-red" style="font-size:1.15rem;">' + fmt(maxArr(temps),' °C',1) + '</div></div>';
+            renderPreviewMapDash(parsed.stats.gpsRows);
+            var thead = document.getElementById('tbl-head-dash');
+            var tbody = document.getElementById('tbl-body-dash');
+            var cols = parsed.headers.slice(0, 8);
+            thead.innerHTML = '<tr>' + cols.map(function(h){ return '<th>'+h+'</th>'; }).join('') + '</tr>';
+            tbody.innerHTML = '';
+            parsed.rows.slice(0, 20).forEach(function(row) {
+                var tr = document.createElement('tr');
+                tr.innerHTML = cols.map(function(h){ return '<td>' + (row[h] != null && row[h] !== '' ? row[h] : '\u2014') + '</td>'; }).join('');
+                tbody.appendChild(tr);
+            });
+            var target = veiculoAtual || (currentUser ? currentUser.device_id : '--');
+            document.getElementById('import-summary-dash').innerHTML =
+                'Pronto para importar <strong>' + parsedFilesDash.length + '</strong> arquivo(s) (<strong>' + parsedFilesDash.reduce(function(a,f){return a+f.stats.rows;},0).toLocaleString() + '</strong> registros) para o veículo <strong>' + target + '</strong>.';
+        }
+
+        function renderPreviewMapDash(gpsRows) {
+            if (!gpsRows || gpsRows.length === 0) return;
+            var latLngs = gpsRows.map(function(r){ return [parseFloat(r.latitude), parseFloat(r.longitude)]; }).filter(function(p){ return !isNaN(p[0]) && !isNaN(p[1]) && (p[0]!==0||p[1]!==0); });
+            if (latLngs.length === 0) return;
+            if (!previewMapDash) {
+                previewMapDash = L.map('preview-map-dash').setView(latLngs[0], 13);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19 }).addTo(previewMapDash);
+            } else {
+                previewMapDash.eachLayer(function(l) { if (l.getLatLngs || l.getLatLng) previewMapDash.removeLayer(l); });
+            }
+            var poly = L.polyline(latLngs, { color: '#6366f1', weight: 4.5, opacity: 0.9 }).addTo(previewMapDash);
+            L.circleMarker(latLngs[0], { color: '#34d399', fillColor: '#34d399', fillOpacity: 1, radius: 6 }).bindPopup('Início').addTo(previewMapDash);
+            L.circleMarker(latLngs[latLngs.length-1], { color: '#f87171', fillColor: '#f87171', fillOpacity: 1, radius: 6 }).bindPopup('Fim').addTo(previewMapDash);
+            previewMapDash.fitBounds(poly.getBounds(), { padding: [25, 25] });
+        }
+
+        async function importarDadosDash() {
+            if (parsedFilesDash.length === 0) return;
+            var targetDeviceId = veiculoAtual || (currentUser ? currentUser.device_id : '039c93');
+            var btn = document.getElementById('btn-import-dash');
+            btn.disabled = true;
+            btn.innerHTML = 'Importando...';
+            var totalInserted = 0;
+            for (var fi = 0; fi < parsedFilesDash.length; fi++) {
+                var f = parsedFilesDash[fi];
+                setFileStatusDash(f.name, 'uploading', 'Importando...');
+                var mp = f.mapping, rws = f.rows;
+                var records = rws.map(function(row) {
+                    var spd = parseFloat(row[mp.speed]);
+                    var speedKmh = (mp.speed && mp.speed.indexOf('Meters') !== -1) ? (isNaN(spd) ? null : +(spd * 3.6).toFixed(1)) : (isNaN(spd) ? null : spd);
+                    var lat = parseFloat(row[mp.latitude]), lon = parseFloat(row[mp.longitude]);
+                    var rpm = parseFloat(row[mp.rpm]), temp = parseFloat(row[mp.coolant_temp]);
+                    var volt = parseFloat(row[mp.voltage]), fuel = parseFloat(row[mp.fuel_level]);
+                    var load = parseFloat(row[mp.engine_load]), tps = parseFloat(row[mp.throttle_pos]);
+                    return {
+                        device_id: targetDeviceId,
+                        timestamp: row[mp.timestamp] || new Date().toISOString(),
+                        latitude: isNaN(lat) || lat === 0 ? null : lat,
+                        longitude: isNaN(lon) || lon === 0 ? null : lon,
+                        speed: speedKmh, rpm: isNaN(rpm) ? null : rpm,
+                        coolant_temp: isNaN(temp) ? null : temp,
+                        voltage: isNaN(volt) ? null : volt,
+                        fuel_level: isNaN(fuel) ? null : fuel,
+                        engine_load: isNaN(load) ? null : load,
+                        throttle_pos: isNaN(tps) ? null : tps,
+                        source: f.source
+                    };
+                }).filter(function(r){ return r.timestamp; });
+                var CHUNK = 200;
+                for (var i = 0; i < records.length; i += CHUNK) {
+                    var chunk = records.slice(i, i + CHUNK);
+                    try {
+                        var res = await fetch(API_URL + '/api/import/batch', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ device_id: targetDeviceId, records: chunk })
+                        });
+                        if (res.ok) {
+                            var data = await res.json().catch(function(){ return {}; });
+                            totalInserted += data.inserted || chunk.length;
+                        }
+                    } catch(e) {}
+                    var pct = Math.round(((fi + (i + CHUNK) / records.length) / parsedFilesDash.length) * 100);
+                    document.getElementById('progress-fill-dash').style.width = Math.min(99, pct) + '%';
+                }
+                setFileStatusDash(f.name, 'done', 'Importado!');
+            }
+            document.getElementById('progress-fill-dash').style.width = '100%';
+            document.getElementById('import-summary-dash').innerHTML =
+                '<strong style="color:var(--green)">\u2713 Importação concluída!</strong> ' + totalInserted.toLocaleString() + ' registros vinculados a <strong>' + targetDeviceId + '</strong>.';
+            btn.disabled = false;
+            btn.innerHTML = '\u2713 Concluído';
+            carregarListaViagensSidebar();
+            carregarViagens();
+            setTimeout(function() {
+                if (confirm('Importação de ' + totalInserted.toLocaleString() + ' registros concluída para o veículo ' + targetDeviceId + '!\n\nDeseja visualizar os trajetos no Mapa agora?')) {
+                    switchTab('tab-mapa');
+                }
+            }, 500);
+        }
+
+        function resetImportDash() {
+            parsedFilesDash = [];
+            var fl = document.getElementById('file-list-dash'); if(fl) fl.innerHTML = '';
+            var ps = document.getElementById('preview-section-dash'); if(ps) ps.style.display = 'none';
+            var pf = document.getElementById('progress-fill-dash'); if(pf) pf.style.width = '0%';
+            var fi = document.getElementById('file-input-dash'); if(fi) fi.value = '';
+            if (previewMapDash) {
+                previewMapDash.eachLayer(function(l) { if (l.getLatLngs || l.getLatLng) previewMapDash.removeLayer(l); });
+            }
+        }
+
+setInterval(fetchUltimaTelemetria, 1000);
     </script>
 </body>
 </html>
