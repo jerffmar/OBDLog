@@ -1,4 +1,4 @@
-# FerrumOBD Android App (`com.autometrics.ferrumobd`)
+# OBDLog Android App (`com.autometrics.ferrumobd`)
 
 Aplicativo Android (API 26+ / Android 8.0–15) em **Kotlin + Jetpack Compose** conectado via **JNI Zero-Copy (`DirectByteBuffer` 4 KB + SeqLock)** ao motor Rust `ferrum-obd` (`libferrum_android_jni.so`), projetado para smartphones e centrais multimídia Android 10 com 1 GB de RAM.
 
@@ -24,9 +24,9 @@ $env:ANDROID_HOME = "C:\Users\jerff\AppData\Local\Android\Sdk"
 cd c:\Users\jerff\Documents\OBDLog\android-app
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
-> Sempre que `assembleDebug` ou `assembleRelease` é executado, o Gradle copia automaticamente o APK para a raiz do projeto em `..\FerrumOBD-debug.apk` (ou `..\FerrumOBD-release.apk`).
+> Sempre que `assembleDebug` ou `assembleRelease` é executado, o Gradle copia automaticamente o APK para a raiz do projeto em `..\OBDLog-debug.apk` (ou `..\OBDLog-release.apk`).
 
 ### 3. Instalar via ADB
 ```powershell
-adb install -r c:\Users\jerff\Documents\OBDLog\FerrumOBD-debug.apk
+adb install -r c:\Users\jerff\Documents\OBDLog\OBDLog-debug.apk
 ```

@@ -65,7 +65,7 @@ class ObdForegroundService : Service(), LocationListener {
                 return START_NOT_STICKY
             }
             ACTION_SYNC_NOW -> {
-                ensureForeground("FerrumOBD — sincronizando fila offline...")
+                ensureForeground("OBDLog — sincronizando fila offline...")
                 if (activeHandle == 0L) {
                     syncOnlyMode = true
                 }
@@ -76,7 +76,7 @@ class ObdForegroundService : Service(), LocationListener {
             }
         }
 
-        ensureForeground("FerrumOBD ativo — telemetria + fila offline")
+        ensureForeground("OBDLog ativo — telemetria + fila offline")
 
         val handle = intent?.getLongExtra(EXTRA_SESSION_HANDLE, 0L) ?: 0L
         val url = intent?.getStringExtra(EXTRA_BASE_URL).orEmpty().trimEnd('/')
@@ -273,7 +273,7 @@ class ObdForegroundService : Service(), LocationListener {
         val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "FerrumOBD Telemetry",
+            "OBDLog Telemetry",
             NotificationManager.IMPORTANCE_LOW,
         )
         mgr.createNotificationChannel(channel)
@@ -281,7 +281,7 @@ class ObdForegroundService : Service(), LocationListener {
 
     private fun buildNotification(text: String): Notification {
         return Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("FerrumOBD")
+            .setContentTitle("OBDLog")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setOngoing(true)

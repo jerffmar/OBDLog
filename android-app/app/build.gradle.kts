@@ -87,7 +87,7 @@ dependencies {
 val workspaceRootDir = rootProject.projectDir.parentFile
 
 val debugApkSrc = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk")
-val debugApkDest = workspaceRootDir.resolve("FerrumOBD-debug.apk")
+val debugApkDest = workspaceRootDir.resolve("OBDLog-debug.apk")
 
 val copyDebugApkToRoot = tasks.register("copyDebugApkToRoot") {
     doNotTrackState("Copies compiled debug APK into workspace root")
@@ -103,7 +103,7 @@ val copyDebugApkToRoot = tasks.register("copyDebugApkToRoot") {
 }
 
 val releaseApkDir = layout.buildDirectory.dir("outputs/apk/release")
-val releaseApkDest = workspaceRootDir.resolve("FerrumOBD-release.apk")
+val releaseApkDest = workspaceRootDir.resolve("OBDLog-release.apk")
 
 val copyReleaseApkToRoot = tasks.register("copyReleaseApkToRoot") {
     doNotTrackState("Copies compiled release APK into workspace root")
