@@ -61,6 +61,16 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
         onRefreshBluetooth()
     }
 
+    private val vpnConsentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            com.autometrics.ferrumobd.vpn.WireGuardManager.connect(this) { st ->
+                runOnUiThread { uiState = uiState.copy(wgState = st, statusMessage = "VPN: ${st.statusText}") }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -70,6 +80,17 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
         val loadedSettings = settingsStore.loadSettings()
         val loadedPages = settingsStore.loadPages()
         val loadedStudioPages = studioRepo.loadCachedPages()
+        val loadedWg = com.autometrics.ferrumobd.vpn.WireGuardManager.currentState(this)
+        val pm = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        val batIgnored = pm?.isIgnoringBatteryOptimizations(packageName) ?: false
+        if (loadedSettings.autoStartOnBoot) {
+            runCatching { ObdForegroundService.startKeepAlive(this) }
+        }
+        if (loadedWg.autoConnect && com.autometrics.ferrumobd.vpn.WireGuardManager.prepareIntent(this) == null) {
+            com.autometrics.ferrumobd.vpn.WireGuardManager.connect(this) { st ->
+                runOnUiThread { uiState = uiState.copy(wgState = st) }
+            }
+        }
         val nowMs = System.currentTimeMillis()
         val todayKey = com.autometrics.ferrumobd.ui.DriverEconomyCalc.operationalDayKey(nowMs)
         val weekKey = com.autometrics.ferrumobd.ui.DriverEconomyCalc.operationalWeekKey(nowMs)
@@ -112,6 +133,9 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
             dashboardPages = loadedPages,
             driverEconomy = loadedEconomy,
             studioPages = loadedStudioPages,
+            wgState = loadedWg,
+            batteryOptIgnored = batIgnored,
+            openMediaDashboardOnStart = loadedSettings.autoOpenMediaDashboardOnLaunch,
         )
         if (initialPending > 0) {
             ObdForegroundService.syncPendingNow(this)
@@ -360,6 +384,45 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
                 studioPages = synced,
                 statusMessage = "Studio: ${synced.size} página(s) sincronizada(s)",
             )
+        }
+    }
+
+    override fun onSaveWireGuardConfig(configText: String) {
+        com.autometrics.ferrumobd.vpn.WireGuardManager.saveConfig(this, configText)
+        val st = com.autometrics.ferrumobd.vpn.WireGuardManager.currentState(this)
+        uiState = uiState.copy(wgState = st, statusMessage = "VPN WireGuard: configuração salva.")
+    }
+
+    override fun onToggleWireGuardAutoConnect(enabled: Boolean) {
+        com.autometrics.ferrumobd.vpn.WireGuardManager.setAutoConnect(this, enabled)
+        uiState = uiState.copy(wgState = uiState.wgState.copy(autoConnect = enabled))
+    }
+
+    override fun onToggleWireGuard() {
+        if (uiState.wgState.connected) {
+            com.autometrics.ferrumobd.vpn.WireGuardManager.disconnect(this) { st ->
+                runOnUiThread { uiState = uiState.copy(wgState = st, statusMessage = "VPN: ${st.statusText}") }
+            }
+            return
+        }
+        val consent = com.autometrics.ferrumobd.vpn.WireGuardManager.prepareIntent(this)
+        if (consent != null) {
+            vpnConsentLauncher.launch(consent)
+        } else {
+            com.autometrics.ferrumobd.vpn.WireGuardManager.connect(this) { st ->
+                runOnUiThread { uiState = uiState.copy(wgState = st, statusMessage = "VPN: ${st.statusText}") }
+            }
+        }
+    }
+
+    @android.annotation.SuppressLint("BatteryLife")
+    override fun onRequestBatteryOptimizationExemption() {
+        runCatching {
+            val intent = android.content.Intent(
+                android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                android.net.Uri.parse("package:$packageName"),
+            )
+            startActivity(intent)
         }
     }
 

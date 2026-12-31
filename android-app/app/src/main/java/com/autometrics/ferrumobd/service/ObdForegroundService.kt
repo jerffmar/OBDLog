@@ -38,6 +38,7 @@ class ObdForegroundService : Service(), LocationListener {
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var spool: SqliteUploadSpool? = null
+    private var keepAliveWakeLock: android.os.PowerManager.WakeLock? = null
 
     @Volatile
     private var uploadEnabled: Boolean = false
@@ -60,6 +61,11 @@ class ObdForegroundService : Service(), LocationListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_KEEP_ALIVE -> {
+                ensureForeground("OBDLog ativo — monitorando em segundo plano")
+                acquireKeepAliveWakeLock()
+                return START_STICKY
+            }
             ACTION_STOP -> {
                 stopSelf()
                 return START_NOT_STICKY
@@ -88,6 +94,7 @@ class ObdForegroundService : Service(), LocationListener {
         }
 
         ensureForeground("OBDLog ativo — telemetria + fila offline")
+        acquireKeepAliveWakeLock()
 
         val handle = intent?.getLongExtra(EXTRA_SESSION_HANDLE, 0L) ?: 0L
         val url = intent?.getStringExtra(EXTRA_BASE_URL).orEmpty().trimEnd('/')
@@ -103,6 +110,17 @@ class ObdForegroundService : Service(), LocationListener {
         wakeWorker()
 
         return START_STICKY
+    }
+
+    private fun acquireKeepAliveWakeLock() {
+        runCatching {
+            if (keepAliveWakeLock?.isHeld == true) return
+            val pm = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager ?: return
+            keepAliveWakeLock = pm.newWakeLock(
+                android.os.PowerManager.PARTIAL_WAKE_LOCK,
+                "OBDLog:KeepAlive",
+            ).apply { acquire() }
+        }
     }
 
     private fun ensureForeground(text: String) {
@@ -274,6 +292,10 @@ class ObdForegroundService : Service(), LocationListener {
     }
 
     override fun onDestroy() {
+        runCatching {
+            if (keepAliveWakeLock?.isHeld == true) keepAliveWakeLock?.release()
+        }
+        keepAliveWakeLock = null
         workerRunning.set(false)
         wakeWorker()
         workerThread?.interrupt()
@@ -314,6 +336,7 @@ class ObdForegroundService : Service(), LocationListener {
 
         const val ACTION_START = "com.autometrics.ferrumobd.START"
         const val ACTION_STOP = "com.autometrics.ferrumobd.STOP"
+        const val ACTION_KEEP_ALIVE = "com.autometrics.ferrumobd.KEEP_ALIVE"
         const val ACTION_SYNC_NOW = "com.autometrics.ferrumobd.SYNC_NOW"
         const val ACTION_SYNC_BRC = "com.autometrics.ferrumobd.SYNC_BRC"
         const val EXTRA_SESSION_HANDLE = "session_handle"
@@ -364,6 +387,13 @@ class ObdForegroundService : Service(), LocationListener {
                 putExtra(EXTRA_BASE_URL, baseUrl)
                 putExtra(EXTRA_EMAIL, email)
                 putExtra(EXTRA_DEVICE_ID, deviceId)
+            }
+            context.startForegroundService(intent)
+        }
+
+        fun startKeepAlive(context: Context) {
+            val intent = Intent(context, ObdForegroundService::class.java).apply {
+                action = ACTION_KEEP_ALIVE
             }
             context.startForegroundService(intent)
         }

@@ -327,6 +327,7 @@ pub fn validate_layout_spec(layout: &Value) -> Result<(), String> {
         "LINEAR_BAR",
         "SPARKLINE_CHART",
         "STATUS_BADGE",
+        "ACTION_STEPPER",
     ];
     for (idx, wg) in widgets.iter().enumerate() {
         let wobj = wg
@@ -367,6 +368,24 @@ pub fn build_catalog() -> Value {
             { "id": "1280x800@160", "label": "1280×800 @ 160dpi", "width_px": 1280, "height_px": 800, "dpi": 160 },
             { "id": "1920x720@240", "label": "1920×720 @ 240dpi (ultrawide)", "width_px": 1920, "height_px": 720, "dpi": 240 }
         ],
+        "vehicle_presets": [
+            { "id": "all", "label": "Todos os PIDs (Catálogo Completo)", "protocol": "Universal", "maf_strategy": "Todos", "supported_pids": ["*"] },
+            { "id": "renault-d4d", "label": "Renault/Dacia 1.0 16V D4D (Sandero/Logan/Clio)", "protocol": "CAN 11b / KWP2000", "maf_strategy": "Speed-Density (MAP+IAT)", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0142","PID_0106","PID_0107","PID_0114","PID_0115","PID_0152","PID_INJ_PULSE_MS","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "renault-k7m", "label": "Renault/Dacia 1.6 8V K7M (Sirius 32 / EMS3132)", "protocol": "KWP2000 Fast (ATSP5)", "maf_strategy": "Speed-Density (MAP+IAT)", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0142","PID_0106","PID_0107","PID_0114","PID_0115","PID_0152","PID_INJ_PULSE_MS","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "renault-b4d", "label": "Renault/Dacia B4D 1.0 SCe / H4M 1.6 SCe / TCe (CAN)", "protocol": "CAN 11b/29b", "maf_strategy": "Speed-Density (MAP+IAT)", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0142","PID_0146","PID_0106","PID_0107","PID_0114","PID_0115","PID_012F","PID_0152","PID_BOOST_KPA","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "vag-kline", "label": "VW/Audi K-Line (EA111 / ME7.5 / IAW 4BV-4GV)", "protocol": "KWP2000 / ISO 9141", "maf_strategy": "Speed-Density (MAP+IAT)", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0142","PID_0106","PID_0107","PID_0114","PID_0115","PID_0152","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "vag-uds", "label": "VW/Audi/Skoda MQB UDS (EA211 TSI / EA888)", "protocol": "CAN 11b UDS", "maf_strategy": "MAF Físico + MAP", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0110","PID_0142","PID_0146","PID_0106","PID_0107","PID_0114","PID_0115","PID_012F","PID_0152","PID_BOOST_KPA","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "fiat-stellantis", "label": "Fiat/Jeep/Ram Stellantis (Fire / Firefly / T200-T270)", "protocol": "CAN 29b/11b", "maf_strategy": "Speed-Density (MAP+IAT)", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0142","PID_0146","PID_0106","PID_0107","PID_0114","PID_0115","PID_012F","PID_0152","PID_BOOST_KPA","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "psa", "label": "Peugeot/Citroën PSA (TU5 / EC5 / PureTech / THP)", "protocol": "CAN 11b / KWP2000", "maf_strategy": "Speed-Density (MAP+IAT)", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0142","PID_0146","PID_0106","PID_0107","PID_0114","PID_0115","PID_012F","PID_0152","PID_BOOST_KPA","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "gm", "label": "GM/Chevrolet (Multec / ACDelco E83 / CSS Prime Turbo)", "protocol": "GMLAN CAN / K-Line", "maf_strategy": "MAF Físico / MAP", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0110","PID_0142","PID_0146","PID_0106","PID_0107","PID_0114","PID_0115","PID_012F","PID_0152","PID_BOOST_KPA","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "ford", "label": "Ford (Zetec Rocam / Sigma / Dragon / EcoBoost)", "protocol": "CAN 11b / J1850 PWM", "maf_strategy": "MAF Físico (01 10)", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0110","PID_0142","PID_0146","PID_0106","PID_0107","PID_0114","PID_0115","PID_012F","PID_0152","PID_BOOST_KPA","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "toyota", "label": "Toyota/Lexus (Corolla / Etios / Yaris / Hilux)", "protocol": "CAN 11b / ISO 9141", "maf_strategy": "MAF Físico (01 10)", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0110","PID_0142","PID_0146","PID_0106","PID_0107","PID_0114","PID_0115","PID_012F","PID_0152","PID_BOOST_KPA","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "honda-29bit", "label": "Honda PGM-FI CAN 29-bit (Civic / Fit / City / HR-V)", "protocol": "CAN 29b", "maf_strategy": "MAF Físico / MAP", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0110","PID_0142","PID_0146","PID_0106","PID_0107","PID_0114","PID_0115","PID_012F","PID_0152","PID_BOOST_KPA","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "hyundai-kia", "label": "Hyundai/Kia (HB20 / Creta / Kappa TGDI / Gamma)", "protocol": "CAN 11b UDS", "maf_strategy": "Speed-Density (MAP+IAT)", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0142","PID_0146","PID_0106","PID_0107","PID_0114","PID_0115","PID_012F","PID_0152","PID_BOOST_KPA","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "nissan", "label": "Nissan Consult-III+ (March / Versa / Kicks / Sentra)", "protocol": "CAN 11b", "maf_strategy": "MAF Físico (01 10)", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0110","PID_0142","PID_0146","PID_0106","PID_0107","PID_0114","PID_0115","PID_012F","PID_0152","PID_BOOST_KPA","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] },
+            { "id": "ev-bms", "label": "EV/PHEV BMS Forense (VW MEB / BYD / E-GMP / E-Tech)", "protocol": "CAN UDS (0x7E4/0x7EC)", "maf_strategy": "BMS Elétrico", "supported_pids": ["PID_010D","PID_0142","PID_0146","PID_EV_SOH","PID_EV_SOC","PID_EV_MIN_CELL_MV","PID_EV_MAX_CELL_MV","PID_EV_CELL_DELTA_MV","PID_TRIP_DIST","PID_ACCEL_0_100"] },
+            { "id": "generic-auto", "label": "Universal OBD-II / EOBD (SAE J1979 Padrão)", "protocol": "Auto-Negociação", "maf_strategy": "Auto (MAF ou MAP)", "supported_pids": ["PID_010C","PID_010D","PID_0105","PID_010B","PID_010F","PID_0111","PID_0104","PID_010E","PID_0110","PID_0142","PID_0146","PID_0106","PID_0107","PID_0114","PID_0115","PID_012F","PID_0152","PID_FUEL_LPH","PID_INSTANT_KML","PID_AVG_KML","PID_TRIP_DIST","PID_ENGINE_TIME","PID_ACCEL_0_100"] }
+        ],
         "pids": [
             { "id": "PID_010C", "category": "Motor", "label": "RPM do Motor", "unit": "rpm", "min": 0, "max": 7000, "sample_value": 2450 },
             { "id": "PID_010D", "category": "Transmissão", "label": "Velocidade", "unit": "km/h", "min": 0, "max": 200, "sample_value": 72 },
@@ -378,15 +397,26 @@ pub fn build_catalog() -> Value {
             { "id": "PID_010E", "category": "Motor", "label": "Avanço de Ignição", "unit": "°", "min": -10, "max": 45, "sample_value": 16.5 },
             { "id": "PID_0110", "category": "Motor", "label": "Fluxo de Ar (MAF)", "unit": "g/s", "min": 0, "max": 100, "sample_value": 7.8 },
             { "id": "PID_0142", "category": "Motor", "label": "Tensão Bateria", "unit": "V", "min": 10, "max": 16, "sample_value": 13.8 },
+            { "id": "PID_0146", "category": "Motor", "label": "Temp. Ambiente", "unit": "°C", "min": -20, "max": 60, "sample_value": 27 },
+            { "id": "PID_BOOST_KPA", "category": "Motor", "label": "Pressão Turbo (Boost)", "unit": "kPa", "min": -100, "max": 200, "sample_value": 42 },
             { "id": "PID_0106", "category": "Combustível", "label": "STFT Curto (B1)", "unit": "%", "min": -25, "max": 25, "sample_value": 1.6 },
             { "id": "PID_0107", "category": "Combustível", "label": "LTFT Longo (B1)", "unit": "%", "min": -25, "max": 25, "sample_value": 0.8 },
             { "id": "PID_012F", "category": "Combustível", "label": "Nível de Combustível", "unit": "%", "min": 0, "max": 100, "sample_value": 62 },
             { "id": "PID_0152", "category": "Combustível", "label": "Etanol Estimado", "unit": "%", "min": 0, "max": 100, "sample_value": 27 },
+            { "id": "PID_0114", "category": "Catalisador", "label": "Sonda Lambda B1S1 (Pré)", "unit": "V", "min": 0, "max": 1.2, "sample_value": 0.48 },
+            { "id": "PID_0115", "category": "Catalisador", "label": "Sonda Lambda B1S2 (Pós)", "unit": "V", "min": 0, "max": 1.2, "sample_value": 0.66 },
+            { "id": "PID_INJ_PULSE_MS", "category": "OEM / Injeção", "label": "Tempo de Injeção (OEM)", "unit": "ms", "min": 0, "max": 30, "sample_value": 3.4 },
             { "id": "PID_FUEL_LPH", "category": "Sensores Virtuais", "label": "Vazão Combustível", "unit": "L/h", "min": 0, "max": 20, "sample_value": 4.2 },
             { "id": "PID_INSTANT_KML", "category": "Sensores Virtuais", "label": "Consumo Instantâneo", "unit": "km/L", "min": 0, "max": 30, "sample_value": 14.8 },
             { "id": "PID_AVG_KML", "category": "Sensores Virtuais", "label": "Consumo Médio", "unit": "km/L", "min": 0, "max": 30, "sample_value": 12.6 },
             { "id": "PID_TRIP_DIST", "category": "Sensores Virtuais", "label": "Distância Viagem", "unit": "km", "min": 0, "max": 500, "sample_value": 18.4 },
-            { "id": "PID_ENGINE_TIME", "category": "Sensores Virtuais", "label": "Tempo Motor Ligado", "unit": "s", "min": 0, "max": 7200, "sample_value": 1420 }
+            { "id": "PID_ENGINE_TIME", "category": "Sensores Virtuais", "label": "Tempo Motor Ligado", "unit": "s", "min": 0, "max": 7200, "sample_value": 1420 },
+            { "id": "PID_ACCEL_0_100", "category": "Sensores Virtuais", "label": "Aceleração 0–100", "unit": "s", "min": 0, "max": 30, "sample_value": 11.8 },
+            { "id": "PID_EV_SOH", "category": "EV / BMS", "label": "Saúde Bateria HV (SoH)", "unit": "%", "min": 0, "max": 100, "sample_value": 96.4 },
+            { "id": "PID_EV_SOC", "category": "EV / BMS", "label": "Carga Bateria HV (SoC)", "unit": "%", "min": 0, "max": 100, "sample_value": 78.5 },
+            { "id": "PID_EV_MIN_CELL_MV", "category": "EV / BMS", "label": "Célula Mínima HV", "unit": "mV", "min": 2500, "max": 4300, "sample_value": 3912 },
+            { "id": "PID_EV_MAX_CELL_MV", "category": "EV / BMS", "label": "Célula Máxima HV", "unit": "mV", "min": 2500, "max": 4300, "sample_value": 3924 },
+            { "id": "PID_EV_CELL_DELTA_MV", "category": "EV / BMS", "label": "Delta Células HV", "unit": "mV", "min": 0, "max": 200, "sample_value": 12 }
         ]
     })
 }
@@ -706,7 +736,8 @@ mod tests {
                 { "id": "CALC_RPM_K", "label": "RPM x1000", "formula": "PID_010C / 1000", "unit": "krpm" }
             ],
             "widgets": [
-                { "id": "w1", "type": "RADIAL_GAUGE", "x_dp": 16, "y_dp": 16, "w_dp": 240, "h_dp": 240, "source_pid": "PID_010C" }
+                { "id": "w1", "type": "RADIAL_GAUGE", "x_dp": 16, "y_dp": 16, "w_dp": 240, "h_dp": 240, "source_pid": "PID_010C" },
+                { "id": "w2", "type": "ACTION_STEPPER", "x_dp": 280, "y_dp": 16, "w_dp": 220, "h_dp": 120, "source_pid": "ACTION_REVENUE" }
             ]
         });
         assert!(validate_layout_spec(&valid).is_ok());
@@ -730,5 +761,6 @@ mod tests {
         assert!(cat["pids"].as_array().unwrap().len() >= 15);
         assert!(cat["functions"].as_array().unwrap().len() >= 5);
         assert!(cat["viewport_presets"].as_array().unwrap().len() >= 4);
+        assert!(cat["vehicle_presets"].as_array().unwrap().len() >= 15);
     }
 }

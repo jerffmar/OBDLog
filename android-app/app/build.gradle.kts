@@ -14,8 +14,8 @@ android {
         applicationId = "com.autometrics.ferrumobd"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 8
+        versionName = "0.8.0"
 
         val gitSha = providers.exec {
             commandLine("git", "rev-parse", "--short", "HEAD")
@@ -39,6 +39,7 @@ android {
     }
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -78,6 +79,9 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("com.wireguard.android:tunnel:1.0.20230706")
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

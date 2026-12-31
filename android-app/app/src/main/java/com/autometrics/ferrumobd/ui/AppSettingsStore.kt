@@ -8,6 +8,8 @@ data class AppSettings(
     // Conexão & Adaptador
     val autoConnectOnLaunch: Boolean = true,
     val autoOpenDashboardOnConnect: Boolean = false,
+    val autoStartOnBoot: Boolean = true,
+    val autoOpenMediaDashboardOnLaunch: Boolean = true,
     val protocolPreference: String = "AUTO", // AUTO, CAN_11_500, KWP_FAST
     val adaptiveResponseCount: Boolean = true,
     val keepScreenOn: Boolean = true,
@@ -374,6 +376,8 @@ class AppSettingsStore(context: Context) {
     fun loadSettings(): AppSettings = AppSettings(
         autoConnectOnLaunch = prefs.getBoolean("auto_connect", true),
         autoOpenDashboardOnConnect = prefs.getBoolean("auto_open_dash", false),
+        autoStartOnBoot = prefs.getBoolean("auto_start_boot", true),
+        autoOpenMediaDashboardOnLaunch = prefs.getBoolean("auto_open_media_dash", true),
         protocolPreference = prefs.getString("protocol_pref", "AUTO") ?: "AUTO",
         adaptiveResponseCount = prefs.getBoolean("adaptive_rc", true),
         keepScreenOn = prefs.getBoolean("keep_screen_on", true),
@@ -401,6 +405,8 @@ class AppSettingsStore(context: Context) {
         prefs.edit()
             .putBoolean("auto_connect", s.autoConnectOnLaunch)
             .putBoolean("auto_open_dash", s.autoOpenDashboardOnConnect)
+            .putBoolean("auto_start_boot", s.autoStartOnBoot)
+            .putBoolean("auto_open_media_dash", s.autoOpenMediaDashboardOnLaunch)
             .putString("protocol_pref", s.protocolPreference)
             .putBoolean("adaptive_rc", s.adaptiveResponseCount)
             .putBoolean("keep_screen_on", s.keepScreenOn)

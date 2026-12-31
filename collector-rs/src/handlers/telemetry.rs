@@ -358,3 +358,93 @@ pub async fn obter_rota_gps(
 
     Ok(Json(rows))
 }
+
+#[derive(Deserialize)]
+pub struct AmostrasViagemQuery {
+    pub limit: Option<i64>,
+}
+
+pub async fn obter_amostras_viagem(
+    State(pool): State<PgPool>,
+    Path((device_id, session_id)): Path<(String, String)>,
+    Query(query): Query<AmostrasViagemQuery>,
+) -> Result<Json<Vec<TelemetriaPonto>>, StatusCode> {
+    let limit = query.limit.unwrap_or(2000).clamp(10, 10000);
+
+    let trip_range = sqlx::query_as::<_, (DateTime<Utc>, DateTime<Utc>)>(
+        "SELECT inicio_viagem, fim_viagem FROM vw_resumo_viagens WHERE device_id = $1 AND session_id = $2 LIMIT 1",
+    )
+    .bind(&device_id)
+    .bind(&session_id)
+    .fetch_optional(&pool)
+    .await
+    .map_err(|e| {
+        error!("Erro ao buscar limites da viagem para replay: {e}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
+    let rows = if let Some((inicio, fim)) = trip_range {
+        sqlx::query_as::<_, TelemetriaPonto>(
+            r#"
+            WITH base AS (
+                SELECT
+                    timestamp, rpm, speed, coolant_temp, intake_temp, ambient_temp,
+                    voltage, fuel_level, fuel_rate, engine_load, throttle_pos,
+                    raw_pids, latitude, longitude,
+                    ROW_NUMBER() OVER (ORDER BY timestamp ASC) AS rn,
+                    COUNT(*) OVER () AS total
+                FROM obd_telemetria
+                WHERE device_id = $1 AND timestamp >= $2 AND timestamp <= $3
+            )
+            SELECT
+                timestamp, rpm, speed, coolant_temp, intake_temp, ambient_temp,
+                voltage, fuel_level, fuel_rate, engine_load, throttle_pos,
+                raw_pids, latitude, longitude
+            FROM base
+            WHERE MOD(rn - 1, GREATEST(1, CEIL(total::double precision / $4::double precision)::bigint)) = 0
+            ORDER BY timestamp ASC
+            LIMIT $4
+            "#,
+        )
+        .bind(&device_id)
+        .bind(inicio)
+        .bind(fim)
+        .bind(limit)
+        .fetch_all(&pool)
+        .await
+    } else {
+        sqlx::query_as::<_, TelemetriaPonto>(
+            r#"
+            WITH base AS (
+                SELECT
+                    timestamp, rpm, speed, coolant_temp, intake_temp, ambient_temp,
+                    voltage, fuel_level, fuel_rate, engine_load, throttle_pos,
+                    raw_pids, latitude, longitude,
+                    ROW_NUMBER() OVER (ORDER BY timestamp ASC) AS rn,
+                    COUNT(*) OVER () AS total
+                FROM obd_telemetria
+                WHERE device_id = $1 AND session_id = $2
+            )
+            SELECT
+                timestamp, rpm, speed, coolant_temp, intake_temp, ambient_temp,
+                voltage, fuel_level, fuel_rate, engine_load, throttle_pos,
+                raw_pids, latitude, longitude
+            FROM base
+            WHERE MOD(rn - 1, GREATEST(1, CEIL(total::double precision / $3::double precision)::bigint)) = 0
+            ORDER BY timestamp ASC
+            LIMIT $3
+            "#,
+        )
+        .bind(&device_id)
+        .bind(&session_id)
+        .bind(limit)
+        .fetch_all(&pool)
+        .await
+    }
+    .map_err(|e| {
+        error!("Erro ao obter amostras da viagem: {e}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
+    Ok(Json(rows))
+}

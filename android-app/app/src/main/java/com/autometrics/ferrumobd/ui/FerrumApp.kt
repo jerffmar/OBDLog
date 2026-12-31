@@ -141,6 +141,9 @@ data class FerrumUiState(
     val driverEconomy: DriverEconomyState = DriverEconomyState(),
     val nowPlaying: com.autometrics.ferrumobd.service.MediaNowPlaying = com.autometrics.ferrumobd.service.MediaNowPlaying(),
     val studioPages: List<DashboardLayoutSpec> = emptyList(),
+    val wgState: com.autometrics.ferrumobd.vpn.WireGuardUiState = com.autometrics.ferrumobd.vpn.WireGuardUiState(),
+    val batteryOptIgnored: Boolean = false,
+    val openMediaDashboardOnStart: Boolean = false,
 )
 
 interface FerrumUiActions {
@@ -183,6 +186,10 @@ interface FerrumUiActions {
     fun onSetFuelPrice(valueBrl: Float)
     fun onOpenMediaPermission()
     fun onSyncStudioDashboards()
+    fun onSaveWireGuardConfig(configText: String)
+    fun onToggleWireGuardAutoConnect(enabled: Boolean)
+    fun onToggleWireGuard()
+    fun onRequestBatteryOptimizationExemption()
 }
 
 internal enum class ConfirmAction {
@@ -2793,6 +2800,10 @@ private val NoopActions = object : FerrumUiActions {
     override fun onSetFuelPrice(valueBrl: Float) {}
     override fun onOpenMediaPermission() {}
     override fun onSyncStudioDashboards() {}
+    override fun onSaveWireGuardConfig(configText: String) {}
+    override fun onToggleWireGuardAutoConnect(enabled: Boolean) {}
+    override fun onToggleWireGuard() {}
+    override fun onRequestBatteryOptimizationExemption() {}
     override fun onEvalFormula(formula: String, payloadHex: String): Float = 1726f
     override fun onClearMil() {}
     override fun onClearDtcs() {}

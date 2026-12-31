@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@500;700;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="studio.css">
+    <link rel="stylesheet" href="studio.css?v=20261231b">
 </head>
 <body>
     <!-- TOP TOOLBAR -->
@@ -49,6 +49,21 @@
             <button id="btn-undo" class="btn btn-sm" title="Desfazer (Ctrl+Z)">↶</button>
             <button id="btn-redo" class="btn btn-sm" title="Refazer (Ctrl+Y)">↷</button>
             <button id="btn-mode" class="btn btn-sm">▶ Preview ao Vivo</button>
+            <button id="btn-sim-trip" class="btn btn-sm" title="Simular usando viagem do histórico">📼 Simular Trip</button>
+        </div>
+        <div class="topbar-sep"></div>
+
+        <div class="tool-group">
+            <span class="tool-label">Preset</span>
+            <select id="template-select" class="ctrl-select">
+                <option value="">Carregar preset...</option>
+                <option value="conducao">Condução (3×2)</option>
+                <option value="consumo">Consumo (3×2)</option>
+                <option value="motor">Motor (3×2)</option>
+                <option value="corrida">Corrida (5 Colunas)</option>
+                <option value="blank">Em Branco</option>
+            </select>
+            <button id="btn-load-template" class="btn btn-sm">Aplicar</button>
         </div>
 
         <div style="flex:1;"></div>
@@ -70,6 +85,11 @@
                 <button id="btn-new-formula" class="btn btn-sm btn-primary">+ Fórmula</button>
             </div>
             <div class="pane-scroll">
+                <div class="vehicle-preset-box">
+                    <label class="vehicle-preset-label" for="vehicle-preset-select">Preset de Veículo</label>
+                    <select id="vehicle-preset-select" class="ctrl-select vehicle-select"></select>
+                    <div id="vehicle-preset-meta" class="vehicle-preset-meta"></div>
+                </div>
                 <input id="pid-search" class="ctrl-input pid-search" placeholder="Buscar PID ou sensor...">
                 <div id="calc-fields-list"></div>
                 <div id="pid-catalog-list"></div>
@@ -78,6 +98,32 @@
 
         <!-- CENTER CANVAS -->
         <section class="canvas-stage" id="canvas-stage">
+            <div class="sim-bar" id="sim-bar">
+                <div class="sim-row">
+                    <span class="sim-badge">SIMULAÇÃO</span>
+                    <select id="sim-source" class="ctrl-select">
+                        <option value="synthetic">Sintético (Ondas)</option>
+                        <option value="trip">Trip do Histórico</option>
+                    </select>
+                    <div id="sim-trip-controls" class="sim-trip-controls" style="display:none;">
+                        <select id="sim-device-select" class="ctrl-select" title="Dispositivo / Veículo"></select>
+                        <select id="sim-trip-select" class="ctrl-select sim-trip-select" title="Viagem gravada"></select>
+                        <button id="sim-play-pause" class="btn btn-sm btn-primary">⏸</button>
+                        <select id="sim-speed" class="ctrl-select" title="Velocidade do replay">
+                            <option value="1">1×</option>
+                            <option value="2">2×</option>
+                            <option value="5" selected>5×</option>
+                            <option value="10">10×</option>
+                            <option value="20">20×</option>
+                        </select>
+                    </div>
+                    <button id="sim-close" class="btn btn-sm btn-danger" style="margin-left:auto;">■ Parar</button>
+                </div>
+                <div id="sim-timeline-row" class="sim-timeline-row" style="display:none;">
+                    <input id="sim-scrubber" type="range" min="0" max="0" value="0" class="sim-scrubber">
+                    <span id="sim-time-label" class="sim-time-label">Selecione uma viagem...</span>
+                </div>
+            </div>
             <div class="viewport-wrapper" id="viewport-wrapper">
                 <div class="canvas-meta-badge" id="canvas-meta-badge">1024×600 px @ 160 dpi → 1024×600 dp</div>
                 <div class="ruler-top" id="ruler-top"></div>
@@ -147,7 +193,8 @@
         </div>
     </div>
 
+    <div id="studio-ctx-menu" class="ctx-menu"></div>
     <div class="toast" id="toast"></div>
-    <script src="studio.js"></script>
+    <script src="studio.js?v=20261231b"></script>
 </body>
 </html>

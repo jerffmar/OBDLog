@@ -56,6 +56,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/veiculos/:device_id/ultimo", get(telemetry::ultimo_status))
         .route("/api/veiculos/:device_id/historico", get(telemetry::historico_telemetria))
         .route("/api/veiculos/:device_id/viagens", get(telemetry::listar_viagens))
+        .route("/api/veiculos/:device_id/viagens/:session_id/amostras", get(telemetry::obter_amostras_viagem))
         .route("/api/veiculos/:device_id/rota", get(telemetry::obter_rota_gps))
         .route("/api/import/batch", post(import::import_batch_handler))
         .route("/api/dtc", get(dtc::list_dtcs))
@@ -72,6 +73,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/telemetria/veiculos/:device_id/ultimo", get(telemetry::ultimo_status))
         .route("/api/telemetria/veiculos/:device_id/historico", get(telemetry::historico_telemetria))
         .route("/api/telemetria/veiculos/:device_id/viagens", get(telemetry::listar_viagens))
+        .route("/api/telemetria/veiculos/:device_id/viagens/:session_id/amostras", get(telemetry::obter_amostras_viagem))
         .route("/api/telemetria/veiculos/:device_id/rota", get(telemetry::obter_rota_gps))
         .with_state(pool.clone())
         // Pagamentos Web3

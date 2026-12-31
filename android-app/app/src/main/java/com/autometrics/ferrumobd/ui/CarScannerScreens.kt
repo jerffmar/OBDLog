@@ -1722,6 +1722,12 @@ internal fun CategorizedSettingsScreen(
                 }
 
                 SettingsCategory.CONNECTION -> {
+                    SettingsToggleRow("Iniciar app no boot", "Inicia o serviço em segundo plano ao ligar a central", s.autoStartOnBoot) {
+                        actions.onUpdateSettings(s.copy(autoStartOnBoot = it))
+                    }
+                    SettingsToggleRow("Abrir Dashboard em Mídia ao iniciar", "Entra direto na tela cheia na aba de Mídia", s.autoOpenMediaDashboardOnLaunch) {
+                        actions.onUpdateSettings(s.copy(autoOpenMediaDashboardOnLaunch = it))
+                    }
                     SettingsToggleRow("Conectar automaticamente ao abrir", "Conecta ao último scanner OBD pareado", s.autoConnectOnLaunch) {
                         actions.onUpdateSettings(s.copy(autoConnectOnLaunch = it))
                     }
@@ -1736,6 +1742,81 @@ internal fun CategorizedSettingsScreen(
                     }
                     SettingsChoiceRow("Protocolo preferencial", listOf("AUTO", "CAN_11_500", "KWP_FAST"), s.protocolPreference) {
                         actions.onUpdateSettings(s.copy(protocolPreference = it))
+                    }
+                    // Battery optimization exemption row
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CardShape)
+                            .background(CardSurface)
+                            .border(1.dp, CardHairline, CardShape)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Economia de bateria", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(
+                                text = if (state.batteryOptIgnored) "Isento — serviço sempre ativo" else "Restrito — pode entrar em sleep",
+                                color = if (state.batteryOptIgnored) AccentGreen else AccentAmber,
+                                fontSize = 11.sp,
+                            )
+                        }
+                        if (!state.batteryOptIgnored) {
+                            PillButton("Desativar", AccentAmber, BgCanvas, height = 32.dp, onClick = actions::onRequestBatteryOptimizationExemption)
+                        }
+                    }
+                    // Embedded WireGuard VPN section
+                    val wg = state.wgState
+                    var wgDraft by remember(wg.configText) { mutableStateOf(wg.configText) }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CardShape)
+                            .background(CardSurface)
+                            .border(1.dp, if (wg.connected) AccentGreen else CardHairline, CardShape)
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column {
+                                Text("VPN WireGuard (Acesso ADB remoto)", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(wg.statusText, color = if (wg.connected) AccentGreen else TextMuted, fontSize = 11.sp)
+                            }
+                            PillButton(
+                                label = if (wg.connected) "Desconectar" else if (wg.connecting) "..." else "Conectar VPN",
+                                bgColor = if (wg.connected) BadgeRedBg else AccentGreen,
+                                textColor = if (wg.connected) AccentRed else BgCanvas,
+                                height = 32.dp,
+                                onClick = actions::onToggleWireGuard,
+                            )
+                        }
+                        SettingsToggleRow("Auto-conectar VPN no boot", "Mantém o túnel WireGuard ativo após reiniciar", wg.autoConnect) {
+                            actions.onToggleWireGuardAutoConnect(it)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(110.dp)
+                                .clip(InputShape)
+                                .background(CardElevated)
+                                .border(1.dp, CardHairline, InputShape)
+                                .padding(8.dp),
+                        ) {
+                            BasicTextField(
+                                value = wgDraft,
+                                onValueChange = { wgDraft = it },
+                                textStyle = SansTabular.copy(color = TextPrimary, fontSize = 11.sp),
+                                cursorBrush = SolidColor(AccentCyan),
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PillButton("Salvar .conf", AccentCyan, BgCanvas, height = 32.dp) {
+                                actions.onSaveWireGuardConfig(wgDraft)
+                            }
+                            PillButton("Sync Studio", CardElevated, TextPrimary, height = 32.dp, onClick = actions::onSyncStudioDashboards)
+                        }
                     }
                 }
 

@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AutoMetrics Pro — Cockpit de Telemetria & GPS</title>
-    <!-- Google Fonts: Space Grotesk + JetBrains Mono -->
+    <title>AutoMetrics Pro — Dashboard de Telemetria & GPS</title>
+    <!-- Google Fonts: Space Grotesk + JetBrains Mono + Studio fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;900&family=Roboto:wght@400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Leaflet.js -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -479,6 +479,185 @@
             box-shadow: 0 0 8px var(--g-glow, var(--primary-glow));
         }
 
+        /* ===================== APP-IDENTICAL DASHBOARD ===================== */
+        .app-dash-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.9rem;
+            flex-wrap: wrap;
+        }
+        .app-dash-tabs {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+        }
+        .app-dash-tab {
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+            color: var(--text-2);
+            border-radius: 999px;
+            padding: 0.45rem 0.95rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            font-family: var(--font-sans);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .app-dash-tab:hover { border-color: var(--cyan); color: #fff; }
+        .app-dash-tab.active {
+            background: rgba(41, 211, 232, 0.16);
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+        .app-dash-actions { display: flex; gap: 0.45rem; }
+        .app-dash-stage {
+            margin-bottom: 1.5rem;
+            min-height: 410px;
+        }
+        .app-grid-3x2 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .app-widget-card {
+            background: #141923;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 14px;
+            padding: 12px 14px;
+            min-height: 196px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .app-w-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #94a3b8;
+            text-align: center;
+        }
+        .app-w-gauge-wrap {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 110px;
+        }
+        .app-w-big {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 40px;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .app-w-unit {
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .app-w-bar-card { justify-content: center; gap: 14px; }
+        .app-w-bar-head {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+        .app-w-bar-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 26px;
+            font-weight: 700;
+        }
+        .app-w-bar-val small { font-size: 12px; }
+        .app-w-bar-track {
+            width: 100%;
+            height: 14px;
+            border-radius: 999px;
+            background: #273040;
+            overflow: hidden;
+        }
+        .app-w-bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+        .app-corrida-grid {
+            display: grid;
+            grid-template-columns: 0.75fr 0.75fr 1fr 0.75fr 0.75fr;
+            gap: 8px;
+            min-height: 410px;
+        }
+        .app-corrida-col {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .app-corrida-card {
+            flex: 1;
+            background: #141923;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .app-corrida-inst { flex: 2; }
+        .app-c-label { font-size: 10px; color: #94a3b8; font-weight: 600; }
+        .app-c-val { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; margin-top: 3px; }
+        .app-c-unit { font-size: 10px; color: #64748b; }
+        .app-stepper-card {
+            flex: 1;
+            background: #141923;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 6px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .app-stepper-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.14);
+            background: #1e2636;
+            color: #f1f5f9;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .app-stepper-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+        .app-stepper-mid {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+        .app-stepper-mid small { font-size: 9px; color: #64748b; }
+        .app-studio-canvas {
+            position: relative;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.12);
+            overflow: hidden;
+        }
+        .app-studio-widget {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .tnum { font-variant-numeric: tabular-nums; }
+        @media (max-width: 1100px) {
+            .app-grid-3x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .app-corrida-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
         /* ===================== CHARTS ===================== */
         .charts-grid {
             display: grid;
@@ -908,6 +1087,7 @@
 </head>
 <body>
     <!-- Auth Guard -->
+    <script src="app-dashboards.js?v=20261231b"></script>
     <script>
         function getAuthUser() {
             let s = sessionStorage.getItem('autometrics_session') || localStorage.getItem('autometrics_auth');
@@ -963,7 +1143,7 @@
                         <path d="M8.5 5.5L9 7M15.5 5.5L15 7M5.5 8.5L7 9M18.5 8.5L17 9"/>
                     </svg>
                 </div>
-                <span class="nav-label">Cockpit Ao Vivo</span>
+                <span class="nav-label">Dashboard</span>
                 <span class="nav-badge" id="badge-cockpit">LIVE</span>
             </button>
 
@@ -1015,6 +1195,15 @@
                 <span class="nav-label">Dashboard Studio</span>
                 <span class="nav-badge" style="background:rgba(41,211,232,0.15);color:#29d3e8;">NEW</span>
             </a>
+            <a class="nav-btn" href="wireguard.html" style="text-decoration:none;">
+                <div class="nav-icon" style="background:rgba(61,214,140,0.15);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#3dd68c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                </div>
+                <span class="nav-label">VPN WireGuard</span>
+                <span class="nav-badge" style="background:rgba(61,214,140,0.15);color:#3dd68c;">VPN</span>
+            </a>
         </nav>
 
         <div class="sidebar-footer">
@@ -1047,169 +1236,16 @@
             </div>
         </div>
 
-        <!-- ======= TAB: COCKPIT ======= -->
+        <!-- ======= TAB: DASHBOARD (IDÊNTICO AO APP) ======= -->
         <div id="tab-cockpit" class="tab-panel active">
-            <div class="gauges-grid">
-                <!-- RPM -->
-                <div class="gauge-card" style="--g-color:#6366f1;--g-glow:rgba(99,102,241,0.4);">
-                    <div class="gauge-head">
-                        <span class="gauge-label">Rotação Motor</span>
-                        <div class="gauge-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                        </div>
-                    </div>
-                    <div class="gauge-value" id="val-rpm">0</div>
-                    <div class="gauge-unit">RPM</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-rpm"></div></div>
-                </div>
-
-                <!-- Speed -->
-                <div class="gauge-card" style="--g-color:#22d3ee;--g-glow:rgba(34,211,238,0.35);">
-                    <div class="gauge-head">
-                        <span class="gauge-label">Velocidade</span>
-                        <div class="gauge-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2h-3"/><polyline points="11 3 11 8 16 8"/><circle cx="9" cy="20" r="2"/><circle cx="20" cy="20" r="2"/></svg>
-                        </div>
-                    </div>
-                    <div class="gauge-value" id="val-speed">0</div>
-                    <div class="gauge-unit">km/h</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-speed" style="--g-color:#22d3ee;"></div></div>
-                </div>
-
-                <!-- Coolant Temp -->
-                <div class="gauge-card" style="--g-color:#f87171;--g-glow:rgba(248,113,113,0.3);">
-                    <div class="gauge-head">
-                        <span class="gauge-label">Arrefecimento</span>
-                        <div class="gauge-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
-                        </div>
-                    </div>
-                    <div class="gauge-value" id="val-temp">--</div>
-                    <div class="gauge-unit">°C</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-temp" style="--g-color:#f87171;box-shadow:0 0 8px rgba(248,113,113,0.4)"></div></div>
-                </div>
-
-                <!-- Battery -->
-                <div class="gauge-card" style="--g-color:#fbbf24;--g-glow:rgba(251,191,36,0.3);">
-                    <div class="gauge-head">
-                        <span class="gauge-label">Tensão Bateria</span>
-                        <div class="gauge-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><line x1="6" y1="11" x2="6" y2="13" stroke-width="2.5"/></svg>
-                        </div>
-                    </div>
-                    <div class="gauge-value" id="val-volts">--</div>
-                    <div class="gauge-unit">Volts</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-volts" style="--g-color:#fbbf24;box-shadow:0 0 8px rgba(251,191,36,0.4)"></div></div>
-                </div>
-
-                <!-- Fuel -->
-                <div class="gauge-card" style="--g-color:#34d399;--g-glow:rgba(52,211,153,0.3);">
-                    <div class="gauge-head">
-                        <span class="gauge-label">Nível Combustível</span>
-                        <div class="gauge-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="22" x2="3" y2="2"/><polyline points="17 22 17 3 13 3 13 22"/><line x1="3" y1="11" x2="17" y2="11"/><path d="M19 5l2 2-2 2"/></svg>
-                        </div>
-                    </div>
-                    <div class="gauge-value" id="val-fuel">--</div>
-                    <div class="gauge-unit">%</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-fuel" style="--g-color:#34d399;box-shadow:0 0 8px rgba(52,211,153,0.4)"></div></div>
-                </div>
-
-                <!-- Engine Load -->
-                <div class="gauge-card" style="--g-color:#a78bfa;--g-glow:rgba(167,139,250,0.3);">
-                    <div class="gauge-head">
-                        <span class="gauge-label">Carga Motor</span>
-                        <div class="gauge-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
-                        </div>
-                    </div>
-                    <div class="gauge-value" id="val-load">--</div>
-                    <div class="gauge-unit">%</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-load" style="--g-color:#a78bfa;box-shadow:0 0 8px rgba(167,139,250,0.4)"></div></div>
-                </div>
-
-                <!-- TPS -->
-                <div class="gauge-card" style="--g-color:#22d3ee;--g-glow:rgba(34,211,238,0.3);">
-                    <div class="gauge-head">
-                        <span class="gauge-label">Borboleta (TPS)</span>
-                        <div class="gauge-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
-                        </div>
-                    </div>
-                    <div class="gauge-value" id="val-tps">--</div>
-                    <div class="gauge-unit">%</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-tps" style="--g-color:#22d3ee;"></div></div>
-                </div>
-
-                <!-- Fuel Rate -->
-                <div class="gauge-card" style="--g-color:#fb923c;--g-glow:rgba(251,146,60,0.3);">
-                    <div class="gauge-head">
-                        <span class="gauge-label">Consumo Instantâneo</span>
-                        <div class="gauge-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                        </div>
-                    </div>
-                    <div class="gauge-value" id="val-flow">--</div>
-                    <div class="gauge-unit">L/h</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-flow" style="--g-color:#fb923c;box-shadow:0 0 8px rgba(251,146,60,0.4)"></div></div>
-                </div>
-
-                <!-- Fuel Economy (km/L) -->
-                <div class="gauge-card" style="--g-color:#34d399;--g-glow:rgba(52,211,153,0.3);">
-                    <div class="gauge-head"><span class="gauge-label">Consumo (km/L)</span></div>
-                    <div class="gauge-value" id="val-kml">--</div>
-                    <div class="gauge-unit">km/L</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-kml" style="--g-color:#34d399;"></div></div>
-                </div>
-
-                <!-- MAP -->
-                <div class="gauge-card" style="--g-color:#f472b6;--g-glow:rgba(244,114,182,0.3);">
-                    <div class="gauge-head"><span class="gauge-label">MAP (Admissão)</span></div>
-                    <div class="gauge-value" id="val-map">--</div>
-                    <div class="gauge-unit">kPa</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-map" style="--g-color:#f472b6;"></div></div>
-                </div>
-
-                <!-- IAT -->
-                <div class="gauge-card" style="--g-color:#38bdf8;--g-glow:rgba(56,189,248,0.3);">
-                    <div class="gauge-head"><span class="gauge-label">Temp. Admissão (IAT)</span></div>
-                    <div class="gauge-value" id="val-iat">--</div>
-                    <div class="gauge-unit">°C</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-iat" style="--g-color:#38bdf8;"></div></div>
-                </div>
-
-                <!-- STFT -->
-                <div class="gauge-card" style="--g-color:#22d3ee;--g-glow:rgba(34,211,238,0.3);">
-                    <div class="gauge-head"><span class="gauge-label">STFT Curto</span></div>
-                    <div class="gauge-value" id="val-stft">--</div>
-                    <div class="gauge-unit">%</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-stft" style="--g-color:#22d3ee;"></div></div>
-                </div>
-
-                <!-- LTFT -->
-                <div class="gauge-card" style="--g-color:#34d399;--g-glow:rgba(52,211,153,0.3);">
-                    <div class="gauge-head"><span class="gauge-label">LTFT Longo</span></div>
-                    <div class="gauge-value" id="val-ltft">--</div>
-                    <div class="gauge-unit">%</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-ltft" style="--g-color:#34d399;"></div></div>
-                </div>
-
-                <!-- Timing Advance -->
-                <div class="gauge-card" style="--g-color:#f472b6;--g-glow:rgba(244,114,182,0.3);">
-                    <div class="gauge-head"><span class="gauge-label">Avanço Ignição</span></div>
-                    <div class="gauge-value" id="val-timing">--</div>
-                    <div class="gauge-unit">°</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-timing" style="--g-color:#f472b6;"></div></div>
-                </div>
-
-                <!-- Ethanol Est. -->
-                <div class="gauge-card" style="--g-color:#4ade80;--g-glow:rgba(74,222,128,0.3);">
-                    <div class="gauge-head"><span class="gauge-label">Etanol Est.</span></div>
-                    <div class="gauge-value" id="val-ethanol">--</div>
-                    <div class="gauge-unit">%</div>
-                    <div class="gauge-bar-track"><div class="gauge-bar-fill" id="bar-ethanol" style="--g-color:#4ade80;"></div></div>
+            <div class="app-dash-toolbar">
+                <div id="app-dash-tabs" class="app-dash-tabs"></div>
+                <div class="app-dash-actions">
+                    <button class="btn-micro" id="btn-sync-studio-pages" title="Recarregar páginas do Studio">↻ Sincronizar</button>
+                    <a class="btn-micro" href="studio.html" style="text-decoration:none;">⚙ Studio</a>
                 </div>
             </div>
+            <div id="app-dash-stage" class="app-dash-stage"></div>
 
             <div class="charts-grid">
                 <div class="chart-card">
@@ -1532,6 +1568,7 @@
 
     </main>
 
+    <script src="app-dashboards.js?v=20261231b"></script>
     <script>
         const API_URL = (window.location.hostname === 'localhost' || window.location.protocol === 'file:')
             ? 'https://node0.jerffmar.com/OBDLog'
@@ -1990,46 +2027,7 @@
 
         // ===== LIVE TELEMETRY =====
         function atualizarGauges(d) {
-            const rpm = d.rpm != null ? Math.round(d.rpm) : null;
-            const speed = d.speed != null ? Math.round(d.speed) : null;
-            const kml = (d.speed != null && d.fuel_rate != null && d.fuel_rate > 0.05) ? (d.speed / d.fuel_rate) : rawNum(d, ['kml']);
-            const mapKpa = rawNum(d, ['kb', 'map']);
-            const stft = rawNum(d, ['k6', 'stft']);
-            const ltft = rawNum(d, ['k7', 'ltft']);
-            const timing = rawNum(d, ['ke', 'timing']);
-            const ethanol = rawNum(d, ['k52', 'ethanol']);
-
-            document.getElementById('val-rpm').textContent = rpm ?? '--';
-            document.getElementById('val-speed').textContent = speed ?? '--';
-            document.getElementById('val-temp').textContent = d.coolant_temp != null ? d.coolant_temp.toFixed(1) : '--';
-            document.getElementById('val-volts').textContent = d.voltage != null ? d.voltage.toFixed(2) : '--';
-            document.getElementById('val-fuel').textContent = d.fuel_level != null ? Math.round(d.fuel_level) : '--';
-            document.getElementById('val-load').textContent = d.engine_load != null ? Math.round(d.engine_load) : '--';
-            document.getElementById('val-tps').textContent = d.throttle_pos != null ? Math.round(d.throttle_pos) : '--';
-            document.getElementById('val-flow').textContent = d.fuel_rate != null ? d.fuel_rate.toFixed(1) : '--';
-            document.getElementById('val-kml').textContent = kml != null ? kml.toFixed(1) : '--';
-            document.getElementById('val-map').textContent = mapKpa != null ? Math.round(mapKpa) : '--';
-            document.getElementById('val-iat').textContent = d.intake_temp != null ? d.intake_temp.toFixed(1) : '--';
-            document.getElementById('val-stft').textContent = stft != null ? `${stft >= 0 ? '+' : ''}${stft.toFixed(1)}` : '--';
-            document.getElementById('val-ltft').textContent = ltft != null ? `${ltft >= 0 ? '+' : ''}${ltft.toFixed(1)}` : '--';
-            document.getElementById('val-timing').textContent = timing != null ? timing.toFixed(1) : '--';
-            document.getElementById('val-ethanol').textContent = ethanol != null ? Math.round(ethanol) : '--';
-
-            updateBar('bar-rpm', rpm || 0, 6000);
-            updateBar('bar-speed', speed || 0, 180);
-            updateBar('bar-temp', d.coolant_temp || 40, 120);
-            updateBar('bar-volts', d.voltage || 10, 16);
-            updateBar('bar-fuel', d.fuel_level || 0, 100);
-            updateBar('bar-load', d.engine_load || 0, 100);
-            updateBar('bar-tps', d.throttle_pos || 0, 100);
-            updateBar('bar-flow', d.fuel_rate || 0, 30);
-            updateBar('bar-kml', kml || 0, 30);
-            updateBar('bar-map', mapKpa || 0, 120);
-            updateBar('bar-iat', d.intake_temp || 0, 80);
-            updateBar('bar-stft', ((stft || 0) + 25), 50);
-            updateBar('bar-ltft', ((ltft || 0) + 25), 50);
-            updateBar('bar-timing', ((timing || 0) + 10), 55);
-            updateBar('bar-ethanol', ethanol || 0, 100);
+            if (window.AppDashboards) window.AppDashboards.updateTelemetry(d);
 
             const now = Date.now();
             const last = d.ultimo_contato ? new Date(d.ultimo_contato).getTime() : 0;
@@ -2096,6 +2094,10 @@
                     veiculoAtual = veiculos[0].device_id;
                     document.getElementById('veiculo-nome').textContent = veiculos[0].veiculo_apelido || veiculoAtual;
                 }
+                if (window.AppDashboards) {
+                    window.AppDashboards.loadTodayStats(API_URL, veiculoAtual);
+                    window.AppDashboards.loadStudioPages(API_URL, currentUser);
+                }
             } catch(e) { console.error('Vehicles error:', e); }
         }
 
@@ -2105,9 +2107,17 @@
             rotasSelecionadasIds.clear();
             carregarListaViagensSidebar();
             carregarViagens();
+            if (window.AppDashboards) {
+                window.AppDashboards.loadTodayStats(API_URL, veiculoAtual);
+            }
         });
 
         // ===== BOOT =====
+        if (window.AppDashboards) {
+            window.AppDashboards.init();
+            const syncBtn = document.getElementById('btn-sync-studio-pages');
+            if (syncBtn) syncBtn.onclick = () => window.AppDashboards.loadStudioPages(API_URL, currentUser);
+        }
         inicializarGraficos();
         carregarVeiculos();
         
