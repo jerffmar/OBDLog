@@ -705,9 +705,187 @@
         /* ===================== MAP SPLIT ===================== */
         .map-layout {
             display: grid;
-            grid-template-columns: 320px 1fr;
+            grid-template-columns: 1fr;
             gap: 1.25rem;
             margin-bottom: 1.25rem;
+        }
+        .map-layout.show-trips {
+            grid-template-columns: 1fr 330px;
+        }
+        .map-layout:not(.show-trips) .trips-panel {
+            display: none;
+        }
+        .engine-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-weight: 800;
+        }
+        .engine-pill.engine-on { color: #34d399; }
+        .engine-pill.engine-off { color: #f87171; }
+        .trip-mini-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            padding: 0.6rem 0.9rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .trip-mini-box {
+            background: var(--bg-glass-2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.35rem 0.5rem;
+        }
+        .trip-mini-box span {
+            display: block;
+            font-size: 0.65rem;
+            color: var(--text-3);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .trip-mini-box strong {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            color: var(--text-1);
+        }
+        .map-replay-bar {
+            display: none;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.55rem 1rem;
+            border-top: 1px solid var(--border);
+            background: rgba(15, 21, 32, 0.88);
+            flex-wrap: wrap;
+        }
+        .map-replay-bar.open { display: flex; }
+        @media (max-width: 980px) {
+            .map-layout.show-trips { grid-template-columns: 1fr; }
+        }
+
+        /* ===================== MAP GEOFENCE & CONTEXT MENU ===================== */
+        .map-panel { position: relative; }
+        .map-place-pin {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            display: grid; place-items: center;
+            font-size: 16px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+        }
+        .map-ctx-menu {
+            position: fixed;
+            min-width: 230px;
+            background: #111827;
+            border: 1px solid rgba(255,255,255,0.16);
+            border-radius: 10px;
+            box-shadow: 0 18px 42px rgba(0,0,0,0.65);
+            padding: 6px;
+            z-index: 500;
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .map-ctx-menu.open { display: flex; }
+        .map-ctx-header {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-3);
+            padding: 4px 8px 5px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 3px;
+        }
+        .map-ctx-item {
+            background: transparent;
+            border: none;
+            color: var(--text-1);
+            font-family: var(--font-sans);
+            font-size: 12px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: left;
+            width: 100%;
+        }
+        .map-ctx-item:hover { background: rgba(34,211,238,0.14); color: var(--cyan); }
+        .map-ctx-item.danger { color: var(--red); }
+        .map-ctx-item.danger:hover { background: rgba(248,113,113,0.16); color: var(--red); }
+        .map-ctx-item.disabled { opacity: 0.35; pointer-events: none; }
+        .map-ctx-sep { height: 1px; background: var(--border); margin: 4px 0; }
+        .map-draw-banner {
+            position: absolute;
+            top: 10px; left: 50%;
+            transform: translateX(-50%);
+            z-index: 420;
+            background: rgba(15, 21, 32, 0.94);
+            border: 1px solid var(--cyan);
+            border-radius: 10px;
+            padding: 7px 12px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-1);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+        .map-draw-banner.open { display: flex; }
+        .map-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 600;
+        }
+        .map-modal-backdrop.open { display: flex; }
+        .map-modal-card {
+            width: 440px;
+            max-width: 94vw;
+            background: #0f1520;
+            border: 1px solid rgba(255,255,255,0.16);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .map-modal-card label { font-size: 11px; color: var(--text-3); font-weight: 600; display: block; margin-bottom: 3px; }
+        .map-modal-card input[type="text"],
+        .map-modal-card input[type="number"],
+        .map-modal-card textarea {
+            width: 100%;
+            background: #171f2e;
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 7px;
+            color: var(--text-1);
+            padding: 6px 8px;
+            font-family: var(--font-sans);
+            font-size: 12px;
+        }
+        .icon-picker-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+        .icon-chip {
+            width: 34px; height: 34px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: #171f2e;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .icon-chip.active { border-color: var(--cyan); background: rgba(34,211,238,0.18); }
+        .color-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff3; cursor: pointer; }
+        .map-toast {
+            position: fixed;
+            bottom: 24px; right: 24px;
+            background: #111827;
+            border: 1px solid var(--cyan);
+            color: #f1f5f9;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            z-index: 700;
+            display: none;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.55);
         }
 
         .trips-panel {
@@ -1087,7 +1265,58 @@
 </head>
 <body>
     <!-- Auth Guard -->
+    <div id="map-ctx-menu" class="map-ctx-menu"></div>
+    <div id="map-toast" class="map-toast"></div>
+
+    <div id="map-place-modal" class="map-modal-backdrop">
+        <div class="map-modal-card">
+            <h3 id="pm-title" style="font-size:15px;">Adicionar Local</h3>
+            <input type="hidden" id="pm-id">
+            <div><label>Nome</label><input type="text" id="pm-name" placeholder="Ex: Casa, Oficina, Posto"></div>
+            <div><label>Descrição</label><textarea id="pm-desc" rows="2" placeholder="Observações opcionais"></textarea></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><label>Latitude</label><input type="number" step="any" id="pm-lat"></div>
+                <div><label>Longitude</label><input type="number" step="any" id="pm-lon"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><label>Raio (metros)</label><input type="number" min="0" max="5000" id="pm-radius" value="100"></div>
+                <div><label>Cor</label><input type="color" id="pm-color" value="#22d3ee" style="width:100%;height:30px;border:none;background:transparent;"></div>
+            </div>
+            <div id="pm-color-swatches" style="display:flex;gap:6px;"></div>
+            <div><label>Ícone</label><div id="pm-icon-picker" class="icon-picker-grid"></div></div>
+            <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;">
+                <input type="checkbox" id="pm-notify"> Enviar notificação push ao entrar no raio
+            </label>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+                <button type="button" class="btn-ctrl" id="pm-cancel">Cancelar</button>
+                <button type="button" class="btn-ctrl primary-ctrl" id="pm-save">Salvar Local</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="map-area-modal" class="map-modal-backdrop">
+        <div class="map-modal-card">
+            <h3 id="am-title" style="font-size:15px;">Salvar Área Mapeada</h3>
+            <input type="hidden" id="am-id">
+            <div><label>Nome da Área</label><input type="text" id="am-name" placeholder="Ex: Zona Casa, Garagem, Centro"></div>
+            <div><label>Descrição</label><textarea id="am-desc" rows="2" placeholder="Observações opcionais"></textarea></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><label>Cor</label><input type="color" id="am-color" value="#6366f1" style="width:100%;height:30px;border:none;background:transparent;"></div>
+                <div><label>Opacidade (0.05–0.8)</label><input type="number" step="0.05" min="0.05" max="0.8" id="am-opacity" value="0.22"></div>
+            </div>
+            <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;">
+                <input type="checkbox" id="am-notify" checked> Enviar notificação push ao entrar nesta área
+            </label>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+                <button type="button" class="btn-ctrl" id="am-edit-vertices" style="margin-right:auto;display:none;">Ajustar pontos</button>
+                <button type="button" class="btn-ctrl" id="am-cancel">Cancelar</button>
+                <button type="button" class="btn-ctrl primary-ctrl" id="am-save">Salvar Área</button>
+            </div>
+        </div>
+    </div>
+
     <script src="app-dashboards.js?v=20261231b"></script>
+    <script src="map-geofence.js?v=20261231c"></script>
     <script>
         function getAuthUser() {
             let s = sessionStorage.getItem('autometrics_session') || localStorage.getItem('autometrics_auth');
@@ -1154,7 +1383,7 @@
                         <line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
                     </svg>
                 </div>
-                <span class="nav-label">Mapa GPS & Trajetos</span>
+                <span class="nav-label">Mapa & Trajetos</span>
             </button>
 
             <button class="nav-btn" onclick="switchTab('tab-viagens')" id="navbtn-tab-viagens">
@@ -1281,44 +1510,116 @@
             </div>
         </div>
 
-        <!-- ======= TAB: MAPA GPS ======= -->
+        <!-- ======= TAB: MAPA & TRAJETOS ======= -->
         <div id="tab-mapa" class="tab-panel">
             <div class="stats-row">
                 <div class="stat-card">
-                    <div class="stat-icon-wrap" style="background:rgba(99,102,241,0.15);">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><path d="M3 12a9 9 0 1 0 18 0A9 9 0 0 0 3 12z"/><polyline points="12 8 12 12 14 14"/></svg>
+                    <div class="stat-icon-wrap" style="background:rgba(52,211,153,0.14);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                     </div>
-                    <div><div class="stat-label">Distância Total</div><div class="stat-value" id="stat-dist">0.0 km</div></div>
+                    <div>
+                        <div class="stat-label">Status do Motor</div>
+                        <div class="stat-value"><span id="map-engine-status" class="engine-pill engine-off">Desligado</span></div>
+                        <div id="map-engine-sub" style="font-size:0.72rem;color:var(--text-3);">RPM: --</div>
+                    </div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon-wrap" style="background:rgba(251,191,36,0.15);">
                         <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                     </div>
-                    <div><div class="stat-label">Velocidade Máxima</div><div class="stat-value" id="stat-max-speed">0 km/h</div></div>
+                    <div>
+                        <div class="stat-label">Última Velocidade</div>
+                        <div class="stat-value" id="map-last-speed">-- km/h</div>
+                        <div id="map-speed-sub" style="font-size:0.72rem;color:var(--text-3);">Último reporte</div>
+                    </div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon-wrap" style="background:rgba(34,211,238,0.15);">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                     </div>
-                    <div><div class="stat-label">Velocidade Média</div><div class="stat-value" id="stat-avg-speed">0 km/h</div></div>
+                    <div>
+                        <div class="stat-label" id="map-loc-label">Última Localização</div>
+                        <div class="stat-value" id="map-last-coords" style="font-size:0.95rem;">--</div>
+                        <a id="map-gmaps-link" href="#" target="_blank" rel="noopener" style="font-size:0.72rem;color:var(--cyan);text-decoration:none;display:none;">Abrir no Google Maps ↗</a>
+                    </div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-icon-wrap" style="background:rgba(52,211,153,0.15);">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="8 12 12 16 16 12"/><line x1="12" y1="8" x2="12" y2="16"/></svg>
+                    <div class="stat-icon-wrap" style="background:rgba(99,102,241,0.15);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                     </div>
-                    <div><div class="stat-label">Amostras Plotadas</div><div class="stat-value" id="stat-points">0</div></div>
+                    <div>
+                        <div class="stat-label">Última Atualização</div>
+                        <div class="stat-value" id="map-last-update" style="font-size:1rem;">--:--:--</div>
+                        <div id="map-countdown" style="font-size:0.72rem;color:var(--text-3);">Próx. em 10s</div>
+                    </div>
                 </div>
             </div>
 
-            <div class="map-layout">
-                <!-- Trips Panel -->
+            <div class="map-layout" id="map-layout">
+                <!-- Primary Map Panel -->
+                <div class="map-panel">
+                    <div class="map-draw-banner" id="map-draw-banner">
+                        <span id="map-draw-info">Mapeando área...</span>
+                        <button type="button" class="btn-micro" id="map-draw-undo">Desfazer</button>
+                        <button type="button" class="btn-micro" id="map-draw-save" style="display:none;color:var(--green);border-color:rgba(52,211,153,0.4);">Salvar perímetro</button>
+                        <button type="button" class="btn-micro" id="map-draw-cancel" style="color:var(--red);">Cancelar</button>
+                    </div>
+                    <div id="map-view" class="map-dark-osm"></div>
+                    <div class="map-controls">
+                        <button class="btn-ctrl primary-ctrl" id="btn-center-vehicle">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+                            Centralizar Veículo
+                        </button>
+                        <button class="btn-ctrl" id="btn-refresh-location">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                            Atualizar
+                        </button>
+                        <button class="btn-ctrl" id="btn-toggle-geofence-push" title="Ativar notificações push ao entrar em áreas mapeadas">🔕 Push Áreas: OFF</button>
+                        <span class="replay-info" id="map-auto-badge" style="color:var(--green);font-weight:700;">● Auto 10s</span>
+                        <button class="btn-ctrl" id="btn-toggle-trips" style="margin-left:auto;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/></svg>
+                            Trajetos <span class="badge-count" id="trips-btn-count" style="margin-left:4px;">0</span>
+                        </button>
+                        <button class="btn-ctrl" onclick="toggleMapTheme()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                            Tema
+                        </button>
+                    </div>
+                    <div class="map-replay-bar" id="map-replay-bar">
+                        <button class="btn-ctrl primary-ctrl" id="btn-replay-play">
+                            <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                            Reproduzir
+                        </button>
+                        <button class="btn-ctrl" id="btn-replay-reset">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+                            Reiniciar
+                        </button>
+                        <input type="range" id="replay-slider" class="replay-slider" min="0" max="100" value="0">
+                        <span class="replay-info">
+                            Ponto <strong id="replay-current-idx">0/0</strong>
+                            &nbsp;·&nbsp;
+                            <strong id="replay-current-time">--:--:--</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Secondary Collapsible Trips Panel -->
                 <div class="trips-panel">
                     <div class="trips-panel-head">
                         <h4>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                            Trajetos Gravados
+                            Trajetos (Secundário)
                         </h4>
-                        <span class="badge-count" id="trips-count-badge">0</span>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <span class="badge-count" id="trips-count-badge">0</span>
+                            <button class="btn-micro" onclick="toggleTripsPanel(false)" title="Fechar trajetos">×</button>
+                        </div>
+                    </div>
+                    <div class="trip-mini-stats">
+                        <div class="trip-mini-box"><span>Distância</span><strong id="stat-dist">0.0 km</strong></div>
+                        <div class="trip-mini-box"><span>Vel. Máx</span><strong id="stat-max-speed">0 km/h</strong></div>
+                        <div class="trip-mini-box"><span>Vel. Média</span><strong id="stat-avg-speed">0 km/h</strong></div>
+                        <div class="trip-mini-box"><span>Amostras</span><strong id="stat-points">0</strong></div>
                     </div>
                     <div class="trips-actions">
                         <button class="btn-micro" onclick="selecionarTodasViagens(true)">
@@ -1336,33 +1637,8 @@
                     <div class="trips-list" id="map-trips-list">
                         <div class="empty-state">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                            <p>Carregando viagens...</p>
+                            <p>Nenhum trajeto carregado.</p>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Map Panel -->
-                <div class="map-panel">
-                    <div id="map-view" class="map-dark-osm"></div>
-                    <div class="map-controls">
-                        <button class="btn-ctrl primary-ctrl" id="btn-replay-play">
-                            <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                            Reproduzir
-                        </button>
-                        <button class="btn-ctrl" id="btn-replay-reset">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
-                            Reiniciar
-                        </button>
-                        <input type="range" id="replay-slider" class="replay-slider" min="0" max="100" value="0">
-                        <span class="replay-info">
-                            Ponto <strong id="replay-current-idx">0/0</strong>
-                            &nbsp;·&nbsp;
-                            <strong id="replay-current-time">--:--:--</strong>
-                        </span>
-                        <button class="btn-ctrl" onclick="toggleMapTheme()" style="margin-left:auto;">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-                            Tema
-                        </button>
                     </div>
                 </div>
             </div>
@@ -1568,7 +1844,58 @@
 
     </main>
 
+    <div id="map-ctx-menu" class="map-ctx-menu"></div>
+    <div id="map-toast" class="map-toast"></div>
+
+    <div id="map-place-modal" class="map-modal-backdrop">
+        <div class="map-modal-card">
+            <h3 id="pm-title" style="font-size:15px;">Adicionar Local</h3>
+            <input type="hidden" id="pm-id">
+            <div><label>Nome</label><input type="text" id="pm-name" placeholder="Ex: Casa, Oficina, Posto"></div>
+            <div><label>Descrição</label><textarea id="pm-desc" rows="2" placeholder="Observações opcionais"></textarea></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><label>Latitude</label><input type="number" step="any" id="pm-lat"></div>
+                <div><label>Longitude</label><input type="number" step="any" id="pm-lon"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><label>Raio (metros)</label><input type="number" min="0" max="5000" id="pm-radius" value="100"></div>
+                <div><label>Cor</label><input type="color" id="pm-color" value="#22d3ee" style="width:100%;height:30px;border:none;background:transparent;"></div>
+            </div>
+            <div id="pm-color-swatches" style="display:flex;gap:6px;"></div>
+            <div><label>Ícone</label><div id="pm-icon-picker" class="icon-picker-grid"></div></div>
+            <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;">
+                <input type="checkbox" id="pm-notify"> Enviar notificação push ao entrar no raio
+            </label>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+                <button type="button" class="btn-ctrl" id="pm-cancel">Cancelar</button>
+                <button type="button" class="btn-ctrl primary-ctrl" id="pm-save">Salvar Local</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="map-area-modal" class="map-modal-backdrop">
+        <div class="map-modal-card">
+            <h3 id="am-title" style="font-size:15px;">Salvar Área Mapeada</h3>
+            <input type="hidden" id="am-id">
+            <div><label>Nome da Área</label><input type="text" id="am-name" placeholder="Ex: Zona Casa, Garagem, Centro"></div>
+            <div><label>Descrição</label><textarea id="am-desc" rows="2" placeholder="Observações opcionais"></textarea></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><label>Cor</label><input type="color" id="am-color" value="#6366f1" style="width:100%;height:30px;border:none;background:transparent;"></div>
+                <div><label>Opacidade (0.05–0.8)</label><input type="number" step="0.05" min="0.05" max="0.8" id="am-opacity" value="0.22"></div>
+            </div>
+            <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;">
+                <input type="checkbox" id="am-notify" checked> Enviar notificação push ao entrar nesta área
+            </label>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+                <button type="button" class="btn-ctrl" id="am-edit-vertices" style="margin-right:auto;display:none;">Ajustar pontos</button>
+                <button type="button" class="btn-ctrl" id="am-cancel">Cancelar</button>
+                <button type="button" class="btn-ctrl primary-ctrl" id="am-save">Salvar Área</button>
+            </div>
+        </div>
+    </div>
+
     <script src="app-dashboards.js?v=20261231b"></script>
+    <script src="map-geofence.js?v=20261231c"></script>
     <script>
         const API_URL = (window.location.hostname === 'localhost' || window.location.protocol === 'file:')
             ? 'https://node0.jerffmar.com/OBDLog'
@@ -1590,6 +1917,12 @@
         let pontosConsolidadosMapa = [];
         let replayIndex = 0;
         let replayInterval = null;
+        let mapLocationInterval = null;
+        let mapCountdownInterval = null;
+        let mapNextRefreshSec = 10;
+        let lastKnownLocation = null;
+        let mapHasCenteredOnVehicle = false;
+        let tripsLoadedForDevice = '';
         let historicoCompletoPontos = [];
         const MAX_CHART_POINTS = 30;
         const TRIP_COLORS = ['#6366f1','#22d3ee','#34d399','#fbbf24','#f87171','#a78bfa','#f472b6','#fb923c','#4ade80','#38bdf8'];
@@ -1614,15 +1947,18 @@
                 setTimeout(() => {
                     if (!mapInstance) inicializarMapaGPS();
                     else mapInstance.invalidateSize();
-                    carregarListaViagensSidebar();
+                    startMapLocationPolling();
                 }, 100);
-            } else if (tabId === 'tab-viagens') {
-                carregarViagens();
-            } else if (tabId === 'tab-dados') {
-                carregarHistoricoTabela();
-            } else if (tabId === 'tab-importar') {
-                atualizarTargetVeiculoImport();
-                setTimeout(() => { if (previewMapDash) previewMapDash.invalidateSize(); }, 100);
+            } else {
+                stopMapLocationPolling();
+                if (tabId === 'tab-viagens') {
+                    carregarViagens();
+                } else if (tabId === 'tab-dados') {
+                    carregarHistoricoTabela();
+                } else if (tabId === 'tab-importar') {
+                    atualizarTargetVeiculoImport();
+                    setTimeout(() => { if (previewMapDash) previewMapDash.invalidateSize(); }, 100);
+                }
             }
         }
 
@@ -1673,7 +2009,7 @@
         // ===== MAP =====
         function inicializarMapaGPS() {
             if (mapInstance) return;
-            mapInstance = L.map('map-view').setView([-23.55052, -46.633308], 13);
+            mapInstance = L.map('map-view', { preferCanvas: true }).setView([-23.55052, -46.633308], 13);
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap contributors',
                 maxZoom: 19
@@ -1682,10 +2018,133 @@
             mapVehicleMarker = L.marker([-23.55052, -46.633308], {
                 icon: L.divIcon({ className: '', html: '<div class="vehicle-live-marker"></div>', iconSize: [16, 16], iconAnchor: [8, 8] })
             }).addTo(mapInstance);
+            if (window.MapGeofence) {
+                window.MapGeofence.init(mapInstance, API_URL, currentUser);
+            }
         }
 
         function toggleMapTheme() {
             document.getElementById('map-view').classList.toggle('map-dark-osm');
+        }
+
+        function toggleTripsPanel(forceState) {
+            const layout = document.getElementById('map-layout');
+            if (!layout) return;
+            const open = typeof forceState === 'boolean' ? forceState : !layout.classList.contains('show-trips');
+            layout.classList.toggle('show-trips', open);
+            setTimeout(() => { if (mapInstance) mapInstance.invalidateSize(); }, 120);
+            if (open && tripsLoadedForDevice !== veiculoAtual) {
+                tripsLoadedForDevice = veiculoAtual;
+                carregarListaViagensSidebar();
+            }
+        }
+
+        async function atualizarLocalizacaoMapa(forceCenter = false) {
+            if (!veiculoAtual) return;
+            try {
+                const res = await fetch(`${API_URL}/api/veiculos/${encodeURIComponent(veiculoAtual)}/ultimo`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const d = await res.json();
+                const rpmVal = d.rpm != null ? Number(d.rpm) : null;
+                const speedVal = d.speed != null ? Number(d.speed) : null;
+                const engineOn = rpmVal != null && rpmVal >= 300;
+                const lastMs = d.ultimo_contato ? Date.parse(d.ultimo_contato) : 0;
+                const ageSec = lastMs ? (Date.now() - lastMs) / 1000 : Infinity;
+                const isLive = ageSec < 60;
+
+                const engEl = document.getElementById('map-engine-status');
+                const engSub = document.getElementById('map-engine-sub');
+                if (engEl) {
+                    engEl.textContent = engineOn ? 'Ligado' : 'Desligado';
+                    engEl.className = 'engine-pill ' + (engineOn ? 'engine-on' : 'engine-off');
+                }
+                if (engSub) engSub.textContent = `RPM: ${rpmVal != null ? Math.round(rpmVal) : '--'}`;
+
+                const spdEl = document.getElementById('map-last-speed');
+                const spdSub = document.getElementById('map-speed-sub');
+                if (spdEl) spdEl.textContent = `${speedVal != null ? Math.round(speedVal) : '--'} km/h`;
+                if (spdSub) spdSub.textContent = isLive ? 'Tempo real' : 'Último reporte';
+
+                const updEl = document.getElementById('map-last-update');
+                if (updEl) updEl.textContent = lastMs ? new Date(lastMs).toLocaleTimeString('pt-BR') : '--:--:--';
+
+                let lat = d.latitude != null ? Number(d.latitude) : null;
+                let lon = d.longitude != null ? Number(d.longitude) : null;
+                let locTs = lastMs;
+
+                if (lat == null || lon == null || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+                    try {
+                        const rRes = await fetch(`${API_URL}/api/veiculos/${encodeURIComponent(veiculoAtual)}/rota?limit=500`, { cache: 'no-store' });
+                        if (rRes.ok) {
+                            const rPts = await rRes.json();
+                            for (let i = rPts.length - 1; i >= 0; i--) {
+                                if (rPts[i].latitude != null && rPts[i].longitude != null) {
+                                    lat = Number(rPts[i].latitude);
+                                    lon = Number(rPts[i].longitude);
+                                    locTs = Date.parse(rPts[i].timestamp) || lastMs;
+                                    break;
+                                }
+                            }
+                        }
+                    } catch {}
+                }
+
+                const locLbl = document.getElementById('map-loc-label');
+                const coordsEl = document.getElementById('map-last-coords');
+                const gmLink = document.getElementById('map-gmaps-link');
+
+                if (lat != null && lon != null && Number.isFinite(lat) && Number.isFinite(lon)) {
+                    lastKnownLocation = { lat, lon, timestamp: locTs, speed: speedVal, rpm: rpmVal, isLive, engineOn };
+                    if (locLbl) locLbl.textContent = isLive ? 'Localização Atual' : 'Última Localização';
+                    if (coordsEl) coordsEl.textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+                    if (gmLink) {
+                        gmLink.href = `https://maps.google.com/?q=${lat},${lon}`;
+                        gmLink.style.display = 'inline';
+                    }
+                    if (window.MapGeofence) {
+                        window.MapGeofence.checkVehiclePosition(lat, lon, d.veiculo_apelido || d.modelo || veiculoAtual, speedVal, engineOn);
+                    }
+                    if (mapVehicleMarker) {
+                        mapVehicleMarker.setLatLng([lat, lon]);
+                        const popupTime = locTs ? new Date(locTs).toLocaleString('pt-BR') : '--';
+                        mapVehicleMarker.bindPopup(
+                            `<strong>${d.veiculo_apelido || d.modelo || veiculoAtual}</strong><br>` +
+                            `Motor: <strong style="color:${engineOn ? '#34d399' : '#f87171'}">${engineOn ? 'Ligado' : 'Desligado'}</strong> (${rpmVal != null ? Math.round(rpmVal) : '--'} rpm)<br>` +
+                            `Velocidade: <strong>${speedVal != null ? Math.round(speedVal) : '--'} km/h</strong><br>` +
+                            `Último reporte: ${popupTime}`
+                        );
+                        if (forceCenter || !mapHasCenteredOnVehicle) {
+                            mapInstance.setView([lat, lon], 16);
+                            mapVehicleMarker.openPopup();
+                            mapHasCenteredOnVehicle = true;
+                        }
+                    }
+                } else if (coordsEl) {
+                    coordsEl.textContent = 'Sem GPS registrado';
+                }
+            } catch (e) {
+                console.error('Erro ao atualizar localização:', e);
+            }
+        }
+
+        function startMapLocationPolling() {
+            stopMapLocationPolling();
+            mapNextRefreshSec = 10;
+            atualizarLocalizacaoMapa(true);
+            mapLocationInterval = setInterval(() => {
+                mapNextRefreshSec = 10;
+                atualizarLocalizacaoMapa(false);
+            }, 10000);
+            mapCountdownInterval = setInterval(() => {
+                mapNextRefreshSec = Math.max(0, mapNextRefreshSec - 1);
+                const cd = document.getElementById('map-countdown');
+                if (cd) cd.textContent = `Próx. em ${mapNextRefreshSec}s`;
+            }, 1000);
+        }
+
+        function stopMapLocationPolling() {
+            if (mapLocationInterval) { clearInterval(mapLocationInterval); mapLocationInterval = null; }
+            if (mapCountdownInterval) { clearInterval(mapCountdownInterval); mapCountdownInterval = null; }
         }
 
         // ===== TRIPS SIDEBAR =====
@@ -1703,15 +2162,13 @@
         function renderizarSidebarViagens(viagens) {
             const list = document.getElementById('map-trips-list');
             document.getElementById('trips-count-badge').textContent = viagens.length;
+            const btnCnt = document.getElementById('trips-btn-count');
+            if (btnCnt) btnCnt.textContent = viagens.length;
             list.innerHTML = '';
 
             if (viagens.length === 0) {
                 list.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><p>Nenhuma viagem registrada ainda.</p></div>`;
                 return;
-            }
-
-            if (rotasSelecionadasIds.size === 0 && viagens.length > 0) {
-                rotasSelecionadasIds.add(viagens[0].session_id);
             }
 
             viagens.forEach((v, idx) => {
@@ -1779,21 +2236,28 @@
             if (!mapInstance || !mapLayerGroup) return;
             mapLayerGroup.clearLayers();
 
+            const replayBar = document.getElementById('map-replay-bar');
             if (rotasSelecionadasIds.size === 0) {
                 pontosConsolidadosMapa = [];
+                if (replayBar) replayBar.classList.remove('open');
                 document.getElementById('stat-dist').textContent = '0.0 km';
                 document.getElementById('stat-max-speed').textContent = '0 km/h';
                 document.getElementById('stat-avg-speed').textContent = '0 km/h';
                 document.getElementById('stat-points').textContent = '0';
+                if (lastKnownLocation && mapVehicleMarker) {
+                    mapVehicleMarker.setLatLng([lastKnownLocation.lat, lastKnownLocation.lon]);
+                    mapInstance.setView([lastKnownLocation.lat, lastKnownLocation.lon], 16);
+                }
                 return;
             }
+            if (replayBar) replayBar.classList.add('open');
 
             let allPoints = [], boundsArray = [], maxSpeed = 0, sumSpeed = 0;
             let tripIdx = 0;
 
             for (const sessionId of rotasSelecionadasIds) {
                 try {
-                    const res = await fetch(`${API_URL}/api/veiculos/${veiculoAtual}/rota?session_id=${encodeURIComponent(sessionId)}`);
+                    const res = await fetch(`${API_URL}/api/veiculos/${veiculoAtual}/rota?session_id=${encodeURIComponent(sessionId)}&limit=100000`);
                     if (res.ok) {
                         const pontos = await res.json();
                         const color = TRIP_COLORS[tripIdx % TRIP_COLORS.length];
@@ -1939,6 +2403,10 @@
             rotasSelecionadasIds.clear();
             rotasSelecionadasIds.add(sessionId);
             switchTab('tab-mapa');
+            setTimeout(() => {
+                toggleTripsPanel(true);
+                atualizarRotasSelecionadas();
+            }, 150);
         }
 
         // ===== TELEMETRY TABLE =====
@@ -2041,7 +2509,8 @@
                 document.getElementById('status-texto').textContent = `Último: ${Math.round(diff)}s`;
             }
 
-            if (mapVehicleMarker && d.latitude != null && d.longitude != null)
+            const mapTabActive = document.getElementById('tab-mapa')?.classList.contains('active');
+            if (!mapTabActive && mapVehicleMarker && d.latitude != null && d.longitude != null)
                 mapVehicleMarker.setLatLng([d.latitude, d.longitude]);
         }
 
@@ -2105,11 +2574,34 @@
             veiculoAtual = e.target.value;
             document.getElementById('veiculo-nome').textContent = e.target.options[e.target.selectedIndex].text;
             rotasSelecionadasIds.clear();
-            carregarListaViagensSidebar();
+            mapHasCenteredOnVehicle = false;
+            lastKnownLocation = null;
+            tripsLoadedForDevice = '';
+            if (document.getElementById('tab-mapa')?.classList.contains('active')) {
+                mapNextRefreshSec = 10;
+                atualizarLocalizacaoMapa(true);
+            }
             carregarViagens();
             if (window.AppDashboards) {
                 window.AppDashboards.loadTodayStats(API_URL, veiculoAtual);
             }
+        });
+
+        document.getElementById('btn-center-vehicle').addEventListener('click', () => {
+            if (lastKnownLocation && mapInstance) {
+                mapInstance.setView([lastKnownLocation.lat, lastKnownLocation.lon], 16);
+                if (mapVehicleMarker) mapVehicleMarker.openPopup();
+            } else {
+                atualizarLocalizacaoMapa(true);
+            }
+        });
+        document.getElementById('btn-refresh-location').addEventListener('click', () => {
+            mapNextRefreshSec = 10;
+            atualizarLocalizacaoMapa(true);
+        });
+        document.getElementById('btn-toggle-trips').addEventListener('click', () => toggleTripsPanel());
+        document.getElementById('btn-toggle-geofence-push')?.addEventListener('click', () => {
+            if (window.MapGeofence) window.MapGeofence.togglePushAlerts();
         });
 
         // ===== BOOT =====

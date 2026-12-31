@@ -165,7 +165,7 @@ pub async fn historico_telemetria(
     Query(query): Query<HistoricoQuery>,
 ) -> Result<Json<Vec<TelemetriaPonto>>, StatusCode> {
     let minutos = query.minutos.unwrap_or(60).clamp(1, 1440);
-    let limit = query.limit.unwrap_or(1000).clamp(1, 10000);
+    let limit = query.limit.unwrap_or(2000).clamp(1, 100_000);
     let since = Utc::now() - Duration::minutes(minutos);
 
     let rows = sqlx::query_as::<_, TelemetriaPonto>(
@@ -251,7 +251,7 @@ pub async fn obter_rota_gps(
     Path(device_id): Path<String>,
     Query(query): Query<RotaQuery>,
 ) -> Result<Json<Vec<TelemetriaPonto>>, StatusCode> {
-    let limit = query.limit.unwrap_or(3000).clamp(1, 10000);
+    let limit = query.limit.unwrap_or(100_000).clamp(1, 250_000);
 
     let rows = if let Some(ref sess) = query.session_id {
         // Busca intervalo da viagem consolidada na view
@@ -270,24 +270,24 @@ pub async fn obter_rota_gps(
         if let Some((inicio, fim)) = trip_range {
             sqlx::query_as::<_, TelemetriaPonto>(
                 r#"
+                WITH base AS (
+                    SELECT
+                        timestamp, rpm, speed, coolant_temp, voltage, fuel_level,
+                        fuel_rate, engine_load, throttle_pos, latitude, longitude,
+                        ROW_NUMBER() OVER (ORDER BY timestamp ASC) AS rn,
+                        COUNT(*) OVER () AS total
+                    FROM obd_telemetria
+                    WHERE device_id = $1
+                      AND timestamp >= $2
+                      AND timestamp <= $3
+                      AND latitude IS NOT NULL
+                      AND longitude IS NOT NULL
+                )
                 SELECT
-                    timestamp,
-                    rpm,
-                    speed,
-                    coolant_temp,
-                    voltage,
-                    fuel_level,
-                    fuel_rate,
-                    engine_load,
-                    throttle_pos,
-                    latitude,
-                    longitude
-                FROM obd_telemetria
-                WHERE device_id = $1
-                  AND timestamp >= $2
-                  AND timestamp <= $3
-                  AND latitude IS NOT NULL
-                  AND longitude IS NOT NULL
+                    timestamp, rpm, speed, coolant_temp, voltage, fuel_level,
+                    fuel_rate, engine_load, throttle_pos, latitude, longitude
+                FROM base
+                WHERE MOD(rn - 1, GREATEST(1, CEIL(total::double precision / $4::double precision)::bigint)) = 0
                 ORDER BY timestamp ASC
                 LIMIT $4
                 "#
@@ -301,20 +301,20 @@ pub async fn obter_rota_gps(
         } else {
             sqlx::query_as::<_, TelemetriaPonto>(
                 r#"
+                WITH base AS (
+                    SELECT
+                        timestamp, rpm, speed, coolant_temp, voltage, fuel_level,
+                        fuel_rate, engine_load, throttle_pos, latitude, longitude,
+                        ROW_NUMBER() OVER (ORDER BY timestamp ASC) AS rn,
+                        COUNT(*) OVER () AS total
+                    FROM obd_telemetria
+                    WHERE device_id = $1 AND session_id = $2 AND latitude IS NOT NULL AND longitude IS NOT NULL
+                )
                 SELECT
-                    timestamp,
-                    rpm,
-                    speed,
-                    coolant_temp,
-                    voltage,
-                    fuel_level,
-                    fuel_rate,
-                    engine_load,
-                    throttle_pos,
-                    latitude,
-                    longitude
-                FROM obd_telemetria
-                WHERE device_id = $1 AND session_id = $2 AND latitude IS NOT NULL AND longitude IS NOT NULL
+                    timestamp, rpm, speed, coolant_temp, voltage, fuel_level,
+                    fuel_rate, engine_load, throttle_pos, latitude, longitude
+                FROM base
+                WHERE MOD(rn - 1, GREATEST(1, CEIL(total::double precision / $3::double precision)::bigint)) = 0
                 ORDER BY timestamp ASC
                 LIMIT $3
                 "#
@@ -328,20 +328,20 @@ pub async fn obter_rota_gps(
     } else {
         sqlx::query_as::<_, TelemetriaPonto>(
             r#"
+            WITH base AS (
+                SELECT
+                    timestamp, rpm, speed, coolant_temp, voltage, fuel_level,
+                    fuel_rate, engine_load, throttle_pos, latitude, longitude,
+                    ROW_NUMBER() OVER (ORDER BY timestamp ASC) AS rn,
+                    COUNT(*) OVER () AS total
+                FROM obd_telemetria
+                WHERE device_id = $1 AND latitude IS NOT NULL AND longitude IS NOT NULL
+            )
             SELECT
-                timestamp,
-                rpm,
-                speed,
-                coolant_temp,
-                voltage,
-                fuel_level,
-                fuel_rate,
-                engine_load,
-                throttle_pos,
-                latitude,
-                longitude
-            FROM obd_telemetria
-            WHERE device_id = $1 AND latitude IS NOT NULL AND longitude IS NOT NULL
+                timestamp, rpm, speed, coolant_temp, voltage, fuel_level,
+                fuel_rate, engine_load, throttle_pos, latitude, longitude
+            FROM base
+            WHERE MOD(rn - 1, GREATEST(1, CEIL(total::double precision / $2::double precision)::bigint)) = 0
             ORDER BY timestamp ASC
             LIMIT $2
             "#
@@ -369,7 +369,7 @@ pub async fn obter_amostras_viagem(
     Path((device_id, session_id)): Path<(String, String)>,
     Query(query): Query<AmostrasViagemQuery>,
 ) -> Result<Json<Vec<TelemetriaPonto>>, StatusCode> {
-    let limit = query.limit.unwrap_or(2000).clamp(10, 10000);
+    let limit = query.limit.unwrap_or(5000).clamp(10, 100_000);
 
     let trip_range = sqlx::query_as::<_, (DateTime<Utc>, DateTime<Utc>)>(
         "SELECT inicio_viagem, fim_viagem FROM vw_resumo_viagens WHERE device_id = $1 AND session_id = $2 LIMIT 1",

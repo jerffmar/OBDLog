@@ -5,7 +5,7 @@ mod models;
 mod services;
 
 use axum::{
-    routing::{get, post},
+    routing::{get, post, put},
     Router,
 };
 use std::net::SocketAddr;
@@ -15,7 +15,7 @@ use tracing::info;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::config::Config;
-use crate::handlers::{auth, dashboards, dtc, health, import, payment, telemetry, upload};
+use crate::handlers::{auth, dashboards, dtc, geofences, health, import, payment, telemetry, upload};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -33,6 +33,7 @@ async fn main() -> anyhow::Result<()> {
     let pool = db::init_pool(&config.database_url).await?;
     handlers::dtc::init_dtc_catalog(&pool).await?;
     handlers::dashboards::init_dashboards_schema(&pool).await?;
+    handlers::geofences::init_geofences_schema(&pool).await?;
 
     info!("🚀 Iniciando OBDLog Rust Collector em {}:{}", config.host, config.port);
 
@@ -68,6 +69,11 @@ async fn main() -> anyhow::Result<()> {
             get(dashboards::get_dashboard)
                 .put(dashboards::update_dashboard)
                 .delete(dashboards::delete_dashboard),
+        )
+        .route("/api/geofences", get(geofences::list_geofences).post(geofences::create_geofence))
+        .route(
+            "/api/geofences/:id",
+            put(geofences::update_geofence).delete(geofences::delete_geofence),
         )
         .route("/api/telemetria/veiculos", get(telemetry::listar_veiculos))
         .route("/api/telemetria/veiculos/:device_id/ultimo", get(telemetry::ultimo_status))

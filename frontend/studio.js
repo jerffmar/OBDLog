@@ -1217,10 +1217,10 @@
         const lbl = document.getElementById('sim-time-label');
         if (lbl) lbl.textContent = 'Carregando amostras da viagem...';
         try {
-            const url = `${API_URL}/api/veiculos/${encodeURIComponent(deviceId)}/viagens/${encodeURIComponent(sessionId)}/amostras?limit=2000`;
+            const url = `${API_URL}/api/veiculos/${encodeURIComponent(deviceId)}/viagens/${encodeURIComponent(sessionId)}/amostras?limit=5000`;
             let res = await fetch(url, { cache: 'no-store' });
             if (!res.ok) {
-                const fbUrl = `${API_URL}/api/veiculos/${encodeURIComponent(deviceId)}/rota?session_id=${encodeURIComponent(sessionId)}&limit=2000`;
+                const fbUrl = `${API_URL}/api/veiculos/${encodeURIComponent(deviceId)}/rota?session_id=${encodeURIComponent(sessionId)}&limit=5000`;
                 res = await fetch(fbUrl, { cache: 'no-store' });
             }
             if (!res.ok) throw new Error(`HTTP ${res.status}`);

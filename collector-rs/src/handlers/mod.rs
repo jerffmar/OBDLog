@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod dashboards;
 pub mod dtc;
+pub mod geofences;
 pub mod health;
 pub mod import;
 pub mod payment;
