@@ -15,7 +15,7 @@ use tracing::info;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::config::Config;
-use crate::handlers::{auth, dashboards, dtc, geofences, health, import, payment, telemetry, upload};
+use crate::handlers::{auth, dashboards, dtc, geofences, health, import, payment, telemetry, upload, wireguard};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -75,6 +75,9 @@ async fn main() -> anyhow::Result<()> {
             "/api/geofences/:id",
             put(geofences::update_geofence).delete(geofences::delete_geofence),
         )
+        .route("/api/wireguard/status", get(wireguard::wireguard_status))
+        .route("/api/wireguard/peer/:peer/conf", get(wireguard::get_peer_conf))
+        .route("/api/wireguard/peer/:peer/qr", get(wireguard::get_peer_qr))
         .route("/api/telemetria/veiculos", get(telemetry::listar_veiculos))
         .route("/api/telemetria/veiculos/:device_id/ultimo", get(telemetry::ultimo_status))
         .route("/api/telemetria/veiculos/:device_id/historico", get(telemetry::historico_telemetria))

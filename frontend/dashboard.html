@@ -887,6 +887,45 @@
             display: none;
             box-shadow: 0 12px 30px rgba(0,0,0,0.55);
         }
+        .notif-subpanel {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 9px;
+            display: none;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .notif-subpanel.open { display: flex; }
+        .gf-notif-card {
+            position: fixed;
+            bottom: 24px; right: 24px;
+            width: 340px; max-width: 92vw;
+            background: #111827;
+            border: 1px solid var(--cyan);
+            border-radius: 12px;
+            padding: 14px;
+            display: none;
+            flex-direction: column;
+            gap: 9px;
+            z-index: 750;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+        }
+        .gf-notif-card.open { display: flex; }
+        .gf-notif-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .gf-btn-yes {
+            background: rgba(52,211,153,0.18); border: 1px solid #34d399; color: #34d399;
+            border-radius: 8px; padding: 8px; font-weight: 800; cursor: pointer;
+        }
+        .gf-btn-no {
+            background: rgba(248,113,113,0.16); border: 1px solid #f87171; color: #f87171;
+            border-radius: 8px; padding: 8px; font-weight: 800; cursor: pointer;
+        }
+        .gf-notif-input-row { display: flex; gap: 6px; }
+        .gf-notif-input-row input {
+            flex: 1; background: #171f2e; border: 1px solid rgba(255,255,255,0.16);
+            color: #f1f5f9; border-radius: 7px; padding: 7px 9px; font-size: 12px;
+        }
 
         .trips-panel {
             background: var(--bg-glass);
@@ -1267,6 +1306,7 @@
     <!-- Auth Guard -->
     <div id="map-ctx-menu" class="map-ctx-menu"></div>
     <div id="map-toast" class="map-toast"></div>
+    <div id="map-interactive-notif" class="gf-notif-card"></div>
 
     <div id="map-place-modal" class="map-modal-backdrop">
         <div class="map-modal-card">
@@ -1287,6 +1327,26 @@
             <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;">
                 <input type="checkbox" id="pm-notify"> Enviar notificação push ao entrar no raio
             </label>
+            <div id="pm-notify-opts" class="notif-subpanel">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <div><label>Tempo no raio (seg)</label><input type="number" min="0" max="3600" id="pm-dwell" value="0"></div>
+                    <div><label>Mensagem / Pergunta</label><input type="text" id="pm-prompt-title" placeholder="Ex: Abasteceu aqui?"></div>
+                </div>
+                <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;margin:0;">
+                    <input type="checkbox" id="pm-yesno"> Exibir botões Sim / Não na notificação
+                </label>
+                <div id="pm-yesno-opts" class="notif-subpanel">
+                    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--green);cursor:pointer;margin:0;">
+                        <input type="checkbox" id="pm-ask-yes"> Se responder SIM, pedir texto
+                    </label>
+                    <input type="text" id="pm-text-yes" placeholder="Ex: Valor abastecido (R$)">
+                    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--red);cursor:pointer;margin:0;">
+                        <input type="checkbox" id="pm-ask-no"> Se responder NÃO, pedir texto
+                    </label>
+                    <input type="text" id="pm-text-no" placeholder="Ex: Motivo da parada">
+                </div>
+                <button type="button" class="btn-micro" id="pm-test-notif" style="align-self:flex-start;">🔔 Testar notificação</button>
+            </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
                 <button type="button" class="btn-ctrl" id="pm-cancel">Cancelar</button>
                 <button type="button" class="btn-ctrl primary-ctrl" id="pm-save">Salvar Local</button>
@@ -1307,6 +1367,26 @@
             <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;">
                 <input type="checkbox" id="am-notify" checked> Enviar notificação push ao entrar nesta área
             </label>
+            <div id="am-notify-opts" class="notif-subpanel open">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <div><label>Tempo na área (seg)</label><input type="number" min="0" max="3600" id="am-dwell" value="0"></div>
+                    <div><label>Mensagem / Pergunta</label><input type="text" id="am-prompt-title" placeholder="Ex: Chegou ao destino?"></div>
+                </div>
+                <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;margin:0;">
+                    <input type="checkbox" id="am-yesno"> Exibir botões Sim / Não na notificação
+                </label>
+                <div id="am-yesno-opts" class="notif-subpanel">
+                    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--green);cursor:pointer;margin:0;">
+                        <input type="checkbox" id="am-ask-yes"> Se responder SIM, pedir texto
+                    </label>
+                    <input type="text" id="am-text-yes" placeholder="Ex: Observação ao chegar">
+                    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--red);cursor:pointer;margin:0;">
+                        <input type="checkbox" id="am-ask-no"> Se responder NÃO, pedir texto
+                    </label>
+                    <input type="text" id="am-text-no" placeholder="Ex: Motivo da passagem">
+                </div>
+                <button type="button" class="btn-micro" id="am-test-notif" style="align-self:flex-start;">🔔 Testar notificação</button>
+            </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
                 <button type="button" class="btn-ctrl" id="am-edit-vertices" style="margin-right:auto;display:none;">Ajustar pontos</button>
                 <button type="button" class="btn-ctrl" id="am-cancel">Cancelar</button>
@@ -1316,7 +1396,7 @@
     </div>
 
     <script src="app-dashboards.js?v=20261231b"></script>
-    <script src="map-geofence.js?v=20261231c"></script>
+    <script src="map-geofence.js?v=20261231d"></script>
     <script>
         function getAuthUser() {
             let s = sessionStorage.getItem('autometrics_session') || localStorage.getItem('autometrics_auth');
@@ -1846,6 +1926,7 @@
 
     <div id="map-ctx-menu" class="map-ctx-menu"></div>
     <div id="map-toast" class="map-toast"></div>
+    <div id="map-interactive-notif" class="gf-notif-card"></div>
 
     <div id="map-place-modal" class="map-modal-backdrop">
         <div class="map-modal-card">
@@ -1866,6 +1947,26 @@
             <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;">
                 <input type="checkbox" id="pm-notify"> Enviar notificação push ao entrar no raio
             </label>
+            <div id="pm-notify-opts" class="notif-subpanel">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <div><label>Tempo no raio (seg)</label><input type="number" min="0" max="3600" id="pm-dwell" value="0"></div>
+                    <div><label>Mensagem / Pergunta</label><input type="text" id="pm-prompt-title" placeholder="Ex: Abasteceu aqui?"></div>
+                </div>
+                <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;margin:0;">
+                    <input type="checkbox" id="pm-yesno"> Exibir botões Sim / Não na notificação
+                </label>
+                <div id="pm-yesno-opts" class="notif-subpanel">
+                    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--green);cursor:pointer;margin:0;">
+                        <input type="checkbox" id="pm-ask-yes"> Se responder SIM, pedir texto
+                    </label>
+                    <input type="text" id="pm-text-yes" placeholder="Ex: Valor abastecido (R$)">
+                    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--red);cursor:pointer;margin:0;">
+                        <input type="checkbox" id="pm-ask-no"> Se responder NÃO, pedir texto
+                    </label>
+                    <input type="text" id="pm-text-no" placeholder="Ex: Motivo da parada">
+                </div>
+                <button type="button" class="btn-micro" id="pm-test-notif" style="align-self:flex-start;">🔔 Testar notificação</button>
+            </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
                 <button type="button" class="btn-ctrl" id="pm-cancel">Cancelar</button>
                 <button type="button" class="btn-ctrl primary-ctrl" id="pm-save">Salvar Local</button>
@@ -1886,6 +1987,26 @@
             <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;">
                 <input type="checkbox" id="am-notify" checked> Enviar notificação push ao entrar nesta área
             </label>
+            <div id="am-notify-opts" class="notif-subpanel open">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <div><label>Tempo na área (seg)</label><input type="number" min="0" max="3600" id="am-dwell" value="0"></div>
+                    <div><label>Mensagem / Pergunta</label><input type="text" id="am-prompt-title" placeholder="Ex: Chegou ao destino?"></div>
+                </div>
+                <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-1);cursor:pointer;margin:0;">
+                    <input type="checkbox" id="am-yesno"> Exibir botões Sim / Não na notificação
+                </label>
+                <div id="am-yesno-opts" class="notif-subpanel">
+                    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--green);cursor:pointer;margin:0;">
+                        <input type="checkbox" id="am-ask-yes"> Se responder SIM, pedir texto
+                    </label>
+                    <input type="text" id="am-text-yes" placeholder="Ex: Observação ao chegar">
+                    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--red);cursor:pointer;margin:0;">
+                        <input type="checkbox" id="am-ask-no"> Se responder NÃO, pedir texto
+                    </label>
+                    <input type="text" id="am-text-no" placeholder="Ex: Motivo da passagem">
+                </div>
+                <button type="button" class="btn-micro" id="am-test-notif" style="align-self:flex-start;">🔔 Testar notificação</button>
+            </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
                 <button type="button" class="btn-ctrl" id="am-edit-vertices" style="margin-right:auto;display:none;">Ajustar pontos</button>
                 <button type="button" class="btn-ctrl" id="am-cancel">Cancelar</button>
@@ -1895,7 +2016,7 @@
     </div>
 
     <script src="app-dashboards.js?v=20261231b"></script>
-    <script src="map-geofence.js?v=20261231c"></script>
+    <script src="map-geofence.js?v=20261231d"></script>
     <script>
         const API_URL = (window.location.hostname === 'localhost' || window.location.protocol === 'file:')
             ? 'https://node0.jerffmar.com/OBDLog'
