@@ -1,0 +1,80 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Como Configurar o Torque Pro — AutoMetrics</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="bg-glow bg-glow-1"></div>
+
+    <nav>
+        <a href="index.html" class="logo">
+            <div class="logo-icon">⚡</div>
+            <span>AutoMetrics</span>
+        </a>
+        <div class="nav-links">
+            <a href="index.html">Início</a>
+            <a href="dashboard.html">Dashboard Demo</a>
+            <a href="checkout.html" class="btn btn-primary">Assinar por R$ 50/ano</a>
+        </div>
+    </nav>
+
+    <main class="container" style="max-width: 800px;">
+        <div class="card" style="margin-top: 2rem;">
+            <div class="badge">Tutorial Passo a Passo</div>
+            <h1 style="font-size: 2.2rem; margin-bottom: 1rem;">Como Configurar o Torque Pro no seu Veículo</h1>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">Siga as etapas abaixo para habilitar o envio contínuo de telemetria da sua central multimídia Android para a nuvem.</p>
+
+            <div style="display: flex; flex-direction: column; gap: 2rem;">
+                <div style="display: flex; gap: 1.25rem;">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;">1</div>
+                    <div>
+                        <h3 style="margin-bottom: 0.5rem;">Abra as Configurações do Torque Pro</h3>
+                        <p style="color: var(--text-muted); font-size: 0.95rem;">Na tela inicial do app no Android, toque no ícone de <strong>Engrenagem ⚙️</strong> no canto inferior esquerdo e selecione <strong>"Configurações"</strong>.</p>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1.25rem;">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;">2</div>
+                    <div>
+                        <h3 style="margin-bottom: 0.5rem;">Acesse o Menu de Servidor Web</h3>
+                        <p style="color: var(--text-muted); font-size: 0.95rem;">Role a lista e clique em <strong>"Registro de dados/Upload de dados"</strong> (ou <em>Data Logging & Upload</em>).</p>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1.25rem;">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;">3</div>
+                    <div>
+                        <h3 style="margin-bottom: 0.5rem;">Preencha os Parâmetros da AutoMetrics</h3>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1rem;">Configure os campos exatamente como abaixo:</p>
+                        
+                        <div style="background: var(--bg-secondary); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border-color); font-family: monospace; font-size: 0.9rem;">
+                            <div style="margin-bottom: 0.75rem;"><strong style="color: #a78bfa;">URL do Servidor Web:</strong><br><span style="color: #38bdf8;">http://&lt;IP_DO_SEU_PC&gt;:8000/upload</span> <span style="color: var(--text-muted); font-size: 0.8rem;">(em desenvolvimento)</span><br><span style="color: #38bdf8;">https://telemetria.jerffmar.com/upload</span> <span style="color: var(--text-muted); font-size: 0.8rem;">(em produção)</span></div>
+                            <div style="margin-bottom: 0.75rem;"><strong style="color: #a78bfa;">Identificador / Email:</strong><br><span style="color: #38bdf8;">seu_email@cadastrado.com</span></div>
+                            <div style="margin-bottom: 0.75rem;"><strong style="color: #a78bfa;">Intervalo de Envio:</strong><br><span style="color: #34d399;">1 segundo</span> (ou o menor possível)</div>
+                            <div><strong style="color: #a78bfa;">Marcar:</strong><br><span style="color: #34d399;">[✓] Enviar para o servidor web</span><br><span style="color: #34d399;">[✓] Enviar apenas quando conectado ao OBD</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1.25rem;">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;">4</div>
+                    <div>
+                        <h3 style="margin-bottom: 0.5rem;">Pronto! Acompanhe no Dashboard</h3>
+                        <p style="color: var(--text-muted); font-size: 0.95rem;">Ligue a ignição do carro, aguarde o Torque Pro conectar ao adaptador ELM327 e abra o seu <a href="dashboard.html" style="color: #a78bfa; text-decoration: underline;">Dashboard AutoMetrics</a> para ver a telemetria ao vivo.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 AutoMetrics (jerffmar.com) — Telemetria Automotiva Inteligente.</p>
+    </footer>
+</body>
+</html>

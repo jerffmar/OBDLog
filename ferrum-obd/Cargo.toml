@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/obd-transport",
+    "crates/obd-protocol",
+    "crates/obd-math",
+    "crates/obd-pids",
+    "crates/obd-telemetry",
+    "crates/obd-plugin-api",
+    "apps/mcp-elm327-sim",
+    "apps/ferrum-daemon",
+    "apps/ferrum-android-jni",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+tokio = { version = "1.40", default-features = false, features = ["rt", "rt-multi-thread", "sync", "time", "net", "io-util", "io-std", "macros"] }
+tokio-serial = { version = "5.4", default-features = false }
+rkyv = "0.8"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+crc32fast = "1.4"
+jni = "0.21"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

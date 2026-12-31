@@ -1,0 +1,10 @@
+[package]
+name = "obd-pids"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+obd-math = { path = "../obd-math" }
+rkyv = { workspace = true }
+serde = { workspace = true }

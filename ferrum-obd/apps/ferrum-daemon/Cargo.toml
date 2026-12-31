@@ -1,0 +1,15 @@
+[package]
+name = "ferrum-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+obd-transport = { path = "../../crates/obd-transport" }
+obd-protocol = { path = "../../crates/obd-protocol" }
+obd-math = { path = "../../crates/obd-math" }
+obd-pids = { path = "../../crates/obd-pids" }
+obd-telemetry = { path = "../../crates/obd-telemetry" }
+obd-plugin-api = { path = "../../crates/obd-plugin-api" }
+mcp-elm327-sim = { path = "../mcp-elm327-sim" }
+tokio = { workspace = true }

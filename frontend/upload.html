@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoMetrics Pro — Importar Arquivo de Viagem</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <style>
+        :root {
+            --bg-base:     #060810;
+            --bg-surface:  #0d1117;
+            --bg-elevated: #111827;
+            --bg-glass:    rgba(17, 24, 39, 0.75);
+            --bg-glass-2:  rgba(255,255,255,0.035);
+            --border:      rgba(255,255,255,0.07);
+            --border-hi:   rgba(255,255,255,0.13);
+            --primary:     #6366f1;
+            --primary-g:   rgba(99,102,241,0.45);
+            --primary-d:   rgba(99,102,241,0.12);
+            --cyan:        #22d3ee;
+            --green:       #34d399;
+            --amber:       #fbbf24;
+            --red:         #f87171;
+            --violet:      #a78bfa;
+            --text-1:      #f1f5f9;
+            --text-2:      #94a3b8;
+            --text-3:      #475569;
+            --font:        'Space Grotesk', sans-serif;
+            --mono:        'JetBrains Mono', monospace;
+            --r-sm: 8px; --r-md: 12px; --r-lg: 18px; --r-xl: 24px;
+            --ease: cubic-bezier(0.4, 0, 0.2, 1);
+            --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font); background: var(--bg-base); color: var(--text-1); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+
+        .glow { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; filter: blur(110px); opacity: 0.4; }
+        .glow-1 { width: 600px; height: 600px; background: radial-gradient(circle, rgba(99,102,241,0.4), transparent 70%); top: -200px; right: -100px; animation: fg1 12s ease-in-out infinite alternate; }
+        .glow-2 { width: 450px; height: 450px; background: radial-gradient(circle, rgba(34,211,238,0.25), transparent 70%); bottom: -150px; left: -80px; animation: fg2 14s ease-in-out infinite alternate; }
+        @keyframes fg1 { from { transform: translate(0,0); } to { transform: translate(-30px,20px); } }
+        @keyframes fg2 { from { transform: translate(0,0); } to { transform: translate(25px,-30px); } }
+
+        .topnav { position: sticky; top: 0; z-index: 50; background: rgba(6,8,16,0.85); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); padding: 0.9rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+        .brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--text-1); }
+        .brand-icon { width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), var(--cyan)); border-radius: 9px; display: grid; place-items: center; box-shadow: 0 4px 14px var(--primary-g); }
+        .brand-name { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+        .brand-tag { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; color: var(--primary); text-transform: uppercase; }
+        .btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem; border-radius: var(--r-sm); font-family: var(--font); font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s var(--ease); border: 1px solid var(--border-hi); background: var(--bg-glass-2); color: var(--text-2); text-decoration: none; }
+        .btn:hover { color: var(--text-1); border-color: var(--primary); background: var(--primary-d); }
+        .btn svg { width: 14px; height: 14px; }
+        .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 4px 14px var(--primary-g); }
+        .btn-primary:hover { background: #7c7ff3; transform: translateY(-1px); box-shadow: 0 6px 20px var(--primary-g); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+        .page { max-width: 1100px; margin: 0 auto; padding: 2.5rem 2rem; position: relative; z-index: 1; }
+
+        .page-header { text-align: center; margin-bottom: 2.5rem; }
+        .page-header-badge { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 9999px; background: var(--primary-d); border: 1px solid rgba(99,102,241,0.25); color: var(--violet); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.03em; margin-bottom: 1.25rem; }
+        .page-header-badge svg { width: 13px; height: 13px; }
+        .page-header h1 { font-size: 2.25rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1.15; margin-bottom: 0.75rem; }
+        .page-header h1 span { background: linear-gradient(135deg, var(--violet), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .page-header p { font-size: 1.05rem; color: var(--text-2); max-width: 580px; margin: 0 auto 1.5rem; line-height: 1.6; }
+
+        .formats-row { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2rem; }
+        .format-chip { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1rem; border-radius: var(--r-md); background: var(--bg-glass); border: 1px solid var(--border); font-size: 0.82rem; backdrop-filter: blur(12px); transition: all 0.2s ease; }
+        .format-chip:hover { border-color: var(--border-hi); transform: translateY(-1px); }
+        .format-chip .ext { font-family: var(--mono); font-size: 0.85rem; font-weight: 700; }
+        .format-chip .src { color: var(--text-3); font-size: 0.75rem; }
+        .ext-brc { color: var(--violet); }
+        .ext-cs { color: var(--cyan); }
+        .ext-tq { color: var(--amber); }
+        .format-chip .ficon { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0; }
+        .format-chip svg { width: 14px; height: 14px; }
+
+        .dropzone { border: 2px dashed var(--border-hi); border-radius: var(--r-xl); background: var(--bg-glass); backdrop-filter: blur(12px); padding: 3.5rem 2rem; text-align: center; cursor: pointer; transition: all 0.3s var(--ease); position: relative; overflow: hidden; margin-bottom: 1.5rem; }
+        .dropzone::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 60%, var(--primary-d) 0%, transparent 70%); opacity: 0; transition: opacity 0.3s ease; }
+        .dropzone:hover, .dropzone.dragover { border-color: var(--primary); }
+        .dropzone:hover::before, .dropzone.dragover::before { opacity: 1; }
+        .dropzone.dragover { border-color: var(--cyan); box-shadow: 0 0 40px rgba(34,211,238,0.15), inset 0 0 60px rgba(34,211,238,0.04); transform: scale(1.01); }
+
+        .dz-icon { width: 68px; height: 68px; background: linear-gradient(135deg, var(--primary-d), rgba(34,211,238,0.08)); border: 1px solid var(--border-hi); border-radius: var(--r-lg); display: grid; place-items: center; margin: 0 auto 1.25rem; transition: all 0.3s var(--spring); position: relative; z-index: 1; }
+        .dz-icon svg { width: 30px; height: 30px; color: var(--primary); transition: color 0.3s ease; }
+        .dropzone:hover .dz-icon, .dropzone.dragover .dz-icon { background: linear-gradient(135deg, rgba(99,102,241,0.22), rgba(34,211,238,0.12)); border-color: var(--primary); transform: scale(1.1) translateY(-3px); box-shadow: 0 12px 28px var(--primary-g); }
+        .dropzone.dragover .dz-icon svg { color: var(--cyan); }
+        .dz-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 0.4rem; position: relative; z-index: 1; }
+        .dz-sub { font-size: 0.875rem; color: var(--text-2); margin-bottom: 1.25rem; position: relative; z-index: 1; }
+        .dz-exts { display: flex; gap: 0.45rem; justify-content: center; position: relative; z-index: 1; flex-wrap: wrap; }
+        .dz-ext { background: var(--bg-glass-2); border: 1px solid var(--border); padding: 0.25rem 0.6rem; border-radius: 6px; font-family: var(--mono); font-size: 0.73rem; font-weight: 700; }
+        #file-input { display: none; }
+
+        .file-list { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.75rem; }
+        .file-item { background: var(--bg-glass); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 1rem 1.2rem; backdrop-filter: blur(12px); display: flex; align-items: center; gap: 1rem; animation: slideIn 0.3s var(--ease) both; transition: border-color 0.2s ease; }
+        .file-item:hover { border-color: var(--border-hi); }
+        .file-item.parsed { border-color: rgba(52,211,153,0.25); }
+        .file-item.file-error { border-color: rgba(248,113,113,0.25); }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .file-icon { width: 42px; height: 42px; border-radius: var(--r-sm); display: grid; place-items: center; flex-shrink: 0; }
+        .file-icon svg { width: 20px; height: 20px; }
+        .fi-brc { background: rgba(167,139,250,0.15); }
+        .fi-brc svg { color: var(--violet); }
+        .fi-csv { background: rgba(34,211,238,0.1); }
+        .fi-csv svg { color: var(--cyan); }
+
+        .file-meta { flex: 1; min-width: 0; }
+        .file-name { font-size: 0.875rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 0.3rem; }
+        .file-pills { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+        .pill { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.18rem 0.45rem; border-radius: 5px; font-size: 0.68rem; font-weight: 700; font-family: var(--mono); border: 1px solid var(--border); background: var(--bg-glass-2); color: var(--text-2); }
+        .pill svg { width: 9px; height: 9px; }
+        .p-src { color: var(--violet); border-color: rgba(167,139,250,0.2); background: rgba(167,139,250,0.07); }
+        .p-rows { color: var(--cyan); border-color: rgba(34,211,238,0.15); background: rgba(34,211,238,0.05); }
+        .p-gps { color: var(--green); border-color: rgba(52,211,153,0.15); background: rgba(52,211,153,0.05); }
+        .p-dur { color: var(--amber); border-color: rgba(251,191,36,0.15); background: rgba(251,191,36,0.05); }
+
+        .status-badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+        .sb-parsing { background: rgba(251,191,36,0.1); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+        .sb-ready { background: rgba(52,211,153,0.1); color: var(--green); border: 1px solid rgba(52,211,153,0.22); }
+        .sb-error { background: rgba(248,113,113,0.08); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+        .sb-uploading { background: var(--primary-d); color: var(--primary); border: 1px solid rgba(99,102,241,0.22); }
+        .sb-done { background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid rgba(52,211,153,0.3); }
+        .status-badge svg { width: 12px; height: 12px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spin { animation: spin 0.8s linear infinite; }
+
+        .btn-rm { background: transparent; border: none; color: var(--text-3); cursor: pointer; padding: 0.3rem; border-radius: 5px; display: grid; place-items: center; transition: all 0.2s ease; flex-shrink: 0; }
+        .btn-rm:hover { color: var(--red); background: rgba(248,113,113,0.1); }
+        .btn-rm svg { width: 15px; height: 15px; }
+
+        /* Preview */
+        .section-title { display: flex; align-items: center; gap: 0.6rem; font-size: 1rem; font-weight: 700; margin-bottom: 1.1rem; }
+        .section-title svg { width: 17px; height: 17px; color: var(--primary); }
+
+        .stats-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 0.85rem; margin-bottom: 1.5rem; }
+        .stat-card { background: var(--bg-glass); border: 1px solid var(--border); border-radius: var(--r-md); padding: 0.9rem 1rem; backdrop-filter: blur(12px); transition: all 0.2s ease; }
+        .stat-card:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+        .stat-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); margin-bottom: 0.3rem; }
+        .stat-val { font-family: var(--mono); font-size: 1.25rem; font-weight: 700; }
+        .cv-primary { color: var(--primary); } .cv-cyan { color: var(--cyan); } .cv-green { color: var(--green); } .cv-amber { color: var(--amber); } .cv-violet { color: var(--violet); } .cv-red { color: var(--red); }
+
+        .map-card { background: var(--bg-glass); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; backdrop-filter: blur(12px); margin-bottom: 1.25rem; }
+        .card-head { padding: 0.8rem 1.2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .card-head h4 { font-size: 0.875rem; font-weight: 700; display: flex; align-items: center; gap: 0.45rem; }
+        .card-head h4 svg { width: 14px; height: 14px; color: var(--primary); }
+        #preview-map { height: 380px; }
+        .map-dark .leaflet-tile-pane { filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7); }
+
+        .table-card { background: var(--bg-glass); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; backdrop-filter: blur(12px); margin-bottom: 1.5rem; }
+        .table-scroll { overflow-x: auto; max-height: 300px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: rgba(0,0,0,0.35); color: var(--text-3); padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.07em; white-space: nowrap; position: sticky; top: 0; z-index: 5; }
+        td { padding: 0.5rem 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.03); font-family: var(--mono); font-size: 0.75rem; color: var(--text-2); white-space: nowrap; }
+        tr:hover td { background: rgba(99,102,241,0.04); }
+
+        .import-bar { background: var(--bg-glass); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 1.3rem 1.5rem; backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+        .import-info { flex: 1; }
+        .import-info p { font-size: 0.875rem; color: var(--text-2); }
+        .import-info strong { color: var(--text-1); }
+        .progress-track { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; margin-top: 0.5rem; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--cyan)); border-radius: 2px; width: 0%; transition: width 0.4s ease; box-shadow: 0 0 8px var(--primary-g); }
+        .import-btns { display: flex; gap: 0.75rem; }
+
+        .toast-wrap { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 999; display: flex; flex-direction: column; gap: 0.5rem; }
+        .toast { background: var(--bg-elevated); border: 1px solid var(--border-hi); border-radius: var(--r-md); padding: 0.8rem 1rem; display: flex; align-items: center; gap: 0.55rem; font-size: 0.83rem; min-width: 270px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); animation: toastIn 0.3s var(--spring) both; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+        .toast.t-success { border-color: rgba(52,211,153,0.3); } .toast.t-success svg { color: var(--green); }
+        .toast.t-error { border-color: rgba(248,113,113,0.3); } .toast.t-error svg { color: var(--red); }
+        .toast.t-info svg { color: var(--primary); }
+        .toast svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+        .leaflet-popup-content-wrapper { background: var(--bg-elevated); border: 1px solid var(--border-hi); border-radius: var(--r-md); color: var(--text-1); font-family: var(--font); box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+        .leaflet-popup-tip { background: var(--bg-elevated); }
+    </style>
+</head>
+<body>
+<div class="glow glow-1"></div>
+<div class="glow glow-2"></div>
+
+<nav class="topnav">
+    <a href="dashboard.html" class="brand">
+        <div class="brand-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" style="width:18px;height:18px;"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </div>
+        <div>
+            <div class="brand-name">AutoMetrics <span style="color:var(--primary)">Pro</span></div>
+            <div class="brand-tag">Importar Arquivo</div>
+        </div>
+    </a>
+    <div style="display:flex;gap:0.75rem;align-items:center;">
+        <button class="btn" id="btn-load-sample" onclick="carregarExemploBRC()" style="background:rgba(167,139,250,0.15);border-color:rgba(167,139,250,0.3);color:var(--violet);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Carregar Amostra (.BRC)
+        </button>
+        <a href="dashboard.html" class="btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Dashboard
+        </a>
+    </div>
+</nav>
+
+<div class="page">
+    <div class="page-header">
+        <div class="page-header-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Importação de Dados OBD2
+        </div>
+        <h1>Carregar Arquivo de <span>Diagnóstico</span></h1>
+        <p>Importe registros gravados pelo Torque Pro, Car Scanner OBD2 ou qualquer app compatível para visualizar trajetos, métricas e dados do motor no cockpit.</p>
+    </div>
+
+    <!-- Supported Formats -->
+    <div class="formats-row">
+        <div class="format-chip">
+            <div class="ficon" style="background:rgba(167,139,250,0.15);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div>
+                <div class="ext ext-brc">.BRC</div>
+                <div class="src">Car Scanner — Gravação Binária</div>
+            </div>
+        </div>
+        <div class="format-chip">
+            <div class="ficon" style="background:rgba(34,211,238,0.1);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            </div>
+            <div>
+                <div class="ext ext-cs">.CSV</div>
+                <div class="src">Car Scanner — Exportação CSV</div>
+            </div>
+        </div>
+        <div class="format-chip">
+            <div class="ficon" style="background:rgba(251,191,36,0.1);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            </div>
+            <div>
+                <div class="ext ext-tq">.CSV</div>
+                <div class="src">Torque Pro — Exported Log</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Drop Zone -->
+    <div class="dropzone" id="dropzone">
+        <div class="dz-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+        </div>
+        <div class="dz-title">Arraste arquivos aqui ou clique para selecionar</div>
+        <div class="dz-sub">Suporte a múltiplos arquivos simultâneos — parse client-side instantâneo</div>
+        <div class="dz-exts">
+            <span class="dz-ext" style="color:var(--violet);">.brc</span>
+            <span class="dz-ext" style="color:var(--cyan);">.csv (Car Scanner)</span>
+            <span class="dz-ext" style="color:var(--amber);">.csv (Torque Pro)</span>
+        </div>
+    </div>
+    <input type="file" id="file-input" accept=".brc,.csv" multiple>
+
+    <!-- File List -->
+    <div class="file-list" id="file-list"></div>
+
+    <!-- Preview Section -->
+    <div id="preview-section" style="display:none;">
+        <div class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Resumo Consolidado
+            <span id="preview-source" style="font-size:0.8rem;font-weight:400;color:var(--text-3);"></span>
+        </div>
+
+        <div class="stats-preview" id="stats-preview"></div>
+
+        <div class="map-card">
+            <div class="card-head">
+                <h4>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+                    Pré-visualização do Trajeto GPS
+                </h4>
+                <button class="btn" onclick="toggleMapTheme()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
+                    Alternar Tema
+                </button>
+            </div>
+            <div id="preview-map" class="map-dark"></div>
+        </div>
+
+        <div class="table-card">
+            <div class="card-head">
+                <h4>Amostra de Dados <span style="font-weight:400;color:var(--text-3);">(primeiras 25 linhas)</span></h4>
+                <span id="total-rows-badge" style="font-size:0.75rem;color:var(--text-3);font-family:var(--mono);"></span>
+            </div>
+            <div class="table-scroll">
+                <table><thead id="tbl-head"></thead><tbody id="tbl-body"></tbody></table>
+            </div>
+        </div>
+
+        <div class="import-bar">
+            <div class="import-info">
+                <p id="import-summary">Pronto para importar.</p>
+                <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+            </div>
+            <div class="import-btns">
+                <button class="btn" onclick="resetAll()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+                    Limpar
+                </button>
+                <button class="btn btn-primary" id="btn-import" onclick="importarDados()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Importar para o Sistema
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+const API_URL = (window.location.hostname === 'localhost' || window.location.protocol === 'file:')
+    ? 'https://node0.jerffmar.com/OBDLog'
+    : window.location.origin + '/OBDLog';
+
+let parsedFiles = [], previewMap = null, mapDark = true;
+
+function getAuth() {
+    try { return JSON.parse(sessionStorage.getItem('autometrics_session') || localStorage.getItem('autometrics_auth') || '{}'); } catch { return {}; }
+}
+
+const dz = document.getElementById('dropzone');
+const fi = document.getElementById('file-input');
+dz.addEventListener('click', () => fi.click());
+fi.addEventListener('change', e => handleFiles(e.target.files));
+dz.addEventListener('dragenter', e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', e => { if (!dz.contains(e.relatedTarget)) dz.classList.remove('dragover'); });
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+
+async function carregarExemploBRC() {
+    try {
+        toast('Baixando arquivo de exemplo .BRC...', 'info');
+        const res = await fetch('sample.brc');
+        if (!res.ok) throw new Error('Não foi possível carregar a amostra.');
+        const blob = await res.blob();
+        const file = new File([blob], '2018-10-15 08-01-45.brc');
+        handleFiles([file]);
+    } catch(err) {
+        toast('Erro ao carregar amostra: ' + err.message, 'error');
+    }
+}
+
+function handleFiles(files) {
+    for (const f of files) {
+        const ext = f.name.split('.').pop().toLowerCase();
+        if (!['brc','csv'].includes(ext)) { toast(`Formato .${ext} não suportado`, 'error'); continue; }
+        if (parsedFiles.find(p => p.name === f.name)) { toast(`"${f.name}" já adicionado`, 'info'); continue; }
+        addFileUI(f);
+        (ext === 'brc' ? parseBRC(f) : parseCSVFile(f)).catch(e => {
+            setStatus(fileId(f.name), 'error', `Erro: ${e.message}`);
+            document.getElementById(fileId(f.name))?.classList.add('file-error');
+        });
+    }
+}
+
+const fileId = name => 'fi_' + name.replace(/[^a-z0-9]/gi,'_');
+
+function addFileUI(file) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    const id = fileId(file.name);
+    const el = document.createElement('div');
+    el.className = 'file-item'; el.id = id;
+    el.innerHTML = `
+        <div class="file-icon ${ext === 'brc' ? 'fi-brc' : 'fi-csv'}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        </div>
+        <div class="file-meta">
+            <div class="file-name">${file.name}</div>
+            <div class="file-pills" id="fp_${id}">
+                <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>Detectando fonte...</span>
+                <span class="pill">${(file.size/1024).toFixed(1)} KB</span>
+            </div>
+        </div>
+        <div id="fs_${id}">
+            <span class="status-badge sb-parsing">
+                <svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                Analisando
+            </span>
+        </div>
+        <button class="btn-rm" onclick="removeFile('${file.name}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>`;
+    document.getElementById('file-list').appendChild(el);
+}
+
+function setStatus(itemId, type, label) {
+    const el = document.getElementById(`fs_${itemId}`);
+    if (!el) return;
+    const cls = {parsing:'sb-parsing',ready:'sb-ready',error:'sb-error',uploading:'sb-uploading',done:'sb-done'};
+    const ic = {
+        parsing: `<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`,
+        ready:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>`,
+        error:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+        uploading:`<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`,
+        done:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`
+    };
+    el.innerHTML = `<span class="status-badge ${cls[type]||''}">${ic[type]||''} ${label}</span>`;
+}
+
+function setPills(itemId, pills) {
+    const el = document.getElementById(`fp_${itemId}`);
+    if (el) el.innerHTML = pills;
+}
+
+function removeFile(name) {
+    parsedFiles = parsedFiles.filter(f => f.name !== name);
+    document.getElementById(fileId(name))?.remove();
+    if (parsedFiles.length > 0) updatePreview(parsedFiles.at(-1));
+    else document.getElementById('preview-section').style.display = 'none';
+}
+
+// ===== CSV PARSING =====
+async function parseCSVFile(file) {
+    const text = await file.text();
+    const firstLine = text.split('\n')[0] || '';
+    let parsed;
+
+    if (/gps time|device time|gps latitude/i.test(firstLine)) {
+        parsed = parseTorqueCSV(text, file.name);
+    } else {
+        parsed = parseCarScannerCSV(text, file.name);
+        if (!parsed || parsed.rows.length === 0) parsed = parseTorqueCSV(text, file.name);
+    }
+
+    if (!parsed || parsed.rows.length === 0) throw new Error('Nenhuma linha de dados encontrada no CSV');
+    finalize(parsed);
+}
+
+function csvSplit(line) {
+    const result = [], re = /("([^"]*)")|([^,]*)/g;
+    let m;
+    while ((m = re.exec(line)) !== null) {
+        if (m.index === re.lastIndex) { re.lastIndex++; continue; }
+        result.push((m[2] !== undefined ? m[2] : m[3] || '').trim());
+    }
+    return result;
+}
+
+function buildMapping(headers, defs) {
+    const m = {};
+    Object.keys(defs).forEach(key => {
+        const found = headers.find(h => defs[key].some(c => h.toLowerCase() === c.toLowerCase() || h.toLowerCase().includes(c.toLowerCase())));
+        if (found) m[key] = found;
+    });
+    return m;
+}
+
+const TORQUE_DEFS = {
+    timestamp:    ['GPS Time','Device Time','Timestamp','time'],
+    latitude:     ['GPS Latitude','Latitude','GPS Lat','lat'],
+    longitude:    ['GPS Longitude','Longitude','GPS Lon','lon'],
+    speed:        ['Speed (OBD)(km/h)','GPS Speed (Meters/second)','Speed (km/h)','Vehicle speed','speed'],
+    rpm:          ['Engine RPM(rpm)','RPM(rpm)','Engine RPM','rpm'],
+    coolant_temp: ['Coolant temperature(°C)','Engine Coolant Temperature(°C)','Coolant Temp','ECT'],
+    voltage:      ['Voltage(V)','Battery voltage(V)','Battery Voltage','voltage'],
+    fuel_level:   ['Fuel level(%)','Fuel Level(%)'],
+    engine_load:  ['Engine Load(%)','Calculated engine load value(%)'],
+    throttle_pos: ['Throttle position(%)','Throttle Position(%)'],
+    fuel_rate:    ['Fuel flow rate/minute(cc/min)','Mass air flow rate(g/s)','Fuel flow rate']
+};
+
+const CARSCANNER_DEFS = {
+    timestamp:    ['datetime','Date/Time','Timestamp','time'],
+    latitude:     ['Latitude','latitude','GPS Lat'],
+    longitude:    ['Longitude','longitude','GPS Lon'],
+    speed:        ['Speed','Vehicle Speed','speed (km/h)'],
+    rpm:          ['Engine RPM','RPM','Engine speed','rpm'],
+    coolant_temp: ['Coolant Temperature','Engine Coolant Temperature','ECT (°C)','coolant'],
+    voltage:      ['Battery Voltage','voltage','control module voltage (V)'],
+    fuel_level:   ['Fuel Level','fuel level (%)'],
+    engine_load:  ['Engine Load','calculated engine load (%)'],
+    throttle_pos: ['Throttle Position','throttle pos. (%)'],
+    fuel_rate:    ['Fuel Consumption','fuel rate','fuel flow']
+};
+
+function parseGenericCSV(text, name, defs, source) {
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    let headerIdx = 0;
+    while (headerIdx < lines.length && lines[headerIdx].startsWith('#')) headerIdx++;
+    if (headerIdx >= lines.length) return null;
+
+    const headers = csvSplit(lines[headerIdx]);
+    const rows = [];
+    for (let i = headerIdx + 1; i < lines.length; i++) {
+        const l = lines[i];
+        if (!l || headers.some(h => l.trim() === lines[headerIdx].trim())) continue;
+        const vals = csvSplit(l);
+        if (vals.length < 2) continue;
+        const row = {};
+        headers.forEach((h, idx) => { row[h] = vals[idx] || ''; });
+        rows.push(row);
+    }
+    return { name, source, rows, headers: headers.slice(0, 15), mapping: buildMapping(headers, defs) };
+}
+
+function parseTorqueCSV(text, name) { return parseGenericCSV(text, name, TORQUE_DEFS, 'Torque Pro'); }
+function parseCarScannerCSV(text, name) { return parseGenericCSV(text, name, CARSCANNER_DEFS, 'Car Scanner CSV'); }
+
+// ===== BRC BINARY PARSER (HIGH SPEED) =====
+async function parseBRC(file) {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const view = new DataView(buf.buffer);
+    const dec = new TextDecoder('utf-8');
+
+    let startMs = Date.now();
+    const dateMatch = file.name.match(/(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})-(\d{2})/);
+    if (dateMatch) {
+        startMs = new Date(`${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}T${dateMatch[4]}:${dateMatch[5]}:${dateMatch[6]}`).getTime();
+    }
+
+    let pos = 0;
+    function read7BitStr() {
+        if (pos >= buf.length) return '';
+        let len = 0, shift = 0;
+        while (pos < buf.length) {
+            const b = buf[pos++];
+            len |= (b & 0x7f) << shift;
+            if ((b & 0x80) === 0) break;
+            shift += 7;
+        }
+        if (pos + len > buf.length) len = buf.length - pos;
+        const s = dec.decode(buf.subarray(pos, pos + len));
+        pos += len;
+        return s;
+    }
+
+    const magic = read7BitStr();
+    if (!magic.includes('CARSCANNER')) throw new Error('Arquivo .BRC inválido — formato não reconhecido');
+
+    const ver = view.getUint32(pos, true); pos += 4;
+    const vin = read7BitStr();
+    const carName = read7BitStr();
+    const profile = read7BitStr();
+    const proto = read7BitStr();
+    const adapter = read7BitStr();
+    pos += 8; // skip ticks
+
+    const SENSOR_DEF = 0x00D56190, DATA_POINT = 0x01274350, GPS_DATA = 0x1F76FB5C;
+    const sensors = {};
+    const gpsPoints = [];
+    const aggregatedRows = [];
+    let currentSecond = -1;
+    let currentRow = null;
+
+    while (pos + 4 <= buf.length) {
+        const marker = view.getUint32(pos, true); pos += 4;
+        if (marker === SENSOR_DEF) {
+            if (pos + 4 > buf.length) break;
+            const sid = view.getUint32(pos, true); pos += 4;
+            const full = read7BitStr(), short = read7BitStr();
+            if (pos + 4 > buf.length) break;
+            const unitId = view.getUint32(pos, true); pos += 4;
+            sensors[sid] = { full, short, unitId };
+        } else if (marker === DATA_POINT) {
+            if (pos + 20 > buf.length) break;
+            const ts = view.getFloat64(pos, true); pos += 8;
+            const sid = view.getUint32(pos, true); pos += 4;
+            const val = view.getFloat64(pos, true); pos += 8;
+
+            const sec = Math.floor(ts);
+            if (sec !== currentSecond) {
+                if (currentRow) aggregatedRows.push(currentRow);
+                currentSecond = sec;
+                currentRow = { ts, timestamp: new Date(startMs + ts * 1000).toISOString() };
+            }
+            const s = sensors[sid];
+            if (s && currentRow) currentRow[s.short || s.full] = val;
+        } else if (marker === GPS_DATA) {
+            if (pos + 24 > buf.length) break;
+            const ts = view.getFloat64(pos, true); pos += 8;
+            const lat = view.getFloat64(pos, true); pos += 8;
+            const lon = view.getFloat64(pos, true); pos += 8;
+            if (lat !== 0 || lon !== 0) {
+                gpsPoints.push({ ts, latitude: lat, longitude: lon, timestamp: new Date(startMs + ts * 1000).toISOString() });
+            }
+        } else {
+            pos -= 3;
+        }
+    }
+    if (currentRow) aggregatedRows.push(currentRow);
+
+    // Attach GPS to rows
+    let gi = 0;
+    aggregatedRows.forEach(r => {
+        while (gi < gpsPoints.length && gpsPoints[gi].ts < r.ts) gi++;
+        if (gi < gpsPoints.length && Math.abs(gpsPoints[gi].ts - r.ts) < 2.0) {
+            r.latitude = gpsPoints[gi].latitude;
+            r.longitude = gpsPoints[gi].longitude;
+        }
+    });
+
+    const headers = ['timestamp', ...new Set(Object.values(sensors).map(s => s.short || s.full).filter(Boolean))];
+    const mapping = { timestamp: 'timestamp', latitude: 'latitude', longitude: 'longitude' };
+    headers.forEach(h => {
+        const l = h.toLowerCase();
+        if (/speed|km\/h|kph/.test(l)) mapping.speed = h;
+        if (/rpm/.test(l)) mapping.rpm = h;
+        if (/coolant|temp|ect/.test(l)) mapping.coolant_temp = h;
+        if (/volt|battery/.test(l)) mapping.voltage = h;
+        if (/fuel.*lev/.test(l)) mapping.fuel_level = h;
+        if (/load/.test(l)) mapping.engine_load = h;
+        if (/throttle|tps/.test(l)) mapping.throttle_pos = h;
+    });
+
+    finalize({
+        name: file.name,
+        source: `Car Scanner BRC v${ver}${profile ? ' — ' + profile : ''}`,
+        rows: aggregatedRows,
+        headers: headers.slice(0, 12),
+        mapping,
+        gpsRowsOverride: gpsPoints,
+        meta: { vin, carName, profile, startTime: new Date(startMs).toISOString() }
+    });
+}
+
+// ===== FINALIZE =====
+function finalize(parsed) {
+    const id = fileId(parsed.name);
+
+    const latKey = parsed.mapping.latitude, lonKey = parsed.mapping.longitude;
+    const gpsRows = parsed.gpsRowsOverride || parsed.rows.filter(r => {
+        const la = parseFloat(r[latKey]), lo = parseFloat(r[lonKey]);
+        return !isNaN(la) && !isNaN(lo) && (la !== 0 || lo !== 0);
+    }).map(r => ({ latitude: parseFloat(r[latKey]), longitude: parseFloat(r[lonKey]), timestamp: r[parsed.mapping.timestamp] }));
+
+    let duration = '--';
+    const tsKey = parsed.mapping.timestamp;
+    if (tsKey && parsed.rows.length > 1) {
+        const t0 = new Date(parsed.rows[0][tsKey]), t1 = new Date(parsed.rows.at(-1)[tsKey]);
+        if (!isNaN(t0) && !isNaN(t1) && t1 > t0) {
+            const s = Math.round((t1 - t0) / 1000);
+            duration = s >= 60 ? `${Math.round(s/60)} min` : `${s}s`;
+        }
+    }
+
+    parsed.stats = { rows: parsed.rows.length, gpsPoints: gpsRows.length, duration, gpsRows };
+
+    setPills(id, `
+        <span class="pill p-src">${parsed.source}</span>
+        <span class="pill p-rows">${parsed.rows.length.toLocaleString()} registros</span>
+        ${gpsRows.length > 0 ? `<span class="pill p-gps">${gpsRows.length.toLocaleString()} GPS pts</span>` : ''}
+        <span class="pill p-dur">${duration}</span>
+    `);
+    setStatus(id, 'ready', `${parsed.source.split('—')[0].trim()} — Pronto`);
+    document.getElementById(id)?.classList.add('parsed');
+
+    parsedFiles.push(parsed);
+    updatePreview(parsed);
+}
+
+// ===== PREVIEW =====
+function updatePreview(parsed) {
+    document.getElementById('preview-section').style.display = 'block';
+    document.getElementById('preview-source').textContent = `— ${parsed.source}`;
+    document.getElementById('total-rows-badge').textContent = `${parsed.stats.rows.toLocaleString()} registros totais`;
+
+    const speeds = [], rpms = [], temps = [];
+    const { mapping: m, rows } = parsed;
+    rows.forEach(r => {
+        const spd = parseFloat(r[m.speed]); if (!isNaN(spd) && spd > 0) speeds.push(spd);
+        const rpm = parseFloat(r[m.rpm]); if (!isNaN(rpm) && rpm > 0) rpms.push(rpm);
+        const tmp = parseFloat(r[m.coolant_temp]); if (!isNaN(tmp)) temps.push(tmp);
+    });
+    const max = arr => arr.length ? Math.max(...arr) : null;
+    const avg = arr => arr.length ? arr.reduce((a,b)=>a+b)/arr.length : null;
+    const fmt = (v, suf, dec=0) => v != null ? v.toFixed(dec) + suf : '--';
+
+    document.getElementById('stats-preview').innerHTML = `
+        <div class="stat-card"><div class="stat-label">Total Registros</div><div class="stat-val cv-primary">${parsed.stats.rows.toLocaleString()}</div></div>
+        <div class="stat-card"><div class="stat-label">Pontos GPS</div><div class="stat-val cv-green">${parsed.stats.gpsPoints.toLocaleString()}</div></div>
+        <div class="stat-card"><div class="stat-label">Duração</div><div class="stat-val cv-amber">${parsed.stats.duration}</div></div>
+        <div class="stat-card"><div class="stat-label">Vel. Máxima</div><div class="stat-val cv-amber">${fmt(max(speeds),' km/h',0)}</div></div>
+        <div class="stat-card"><div class="stat-label">Vel. Média</div><div class="stat-val cv-cyan">${fmt(avg(speeds),' km/h',0)}</div></div>
+        <div class="stat-card"><div class="stat-label">RPM Máximo</div><div class="stat-val cv-violet">${max(rpms) != null ? Math.round(max(rpms)).toLocaleString() : '--'}</div></div>
+        <div class="stat-card"><div class="stat-label">Temp. Máx</div><div class="stat-val cv-red">${fmt(max(temps),' °C',1)}</div></div>
+        <div class="stat-card"><div class="stat-label">Fonte</div><div class="stat-val" style="font-size:0.72rem;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${parsed.source}</div></div>`;
+
+    renderMap(parsed.stats.gpsRows);
+    renderTable(parsed);
+
+    const total = parsedFiles.reduce((a,f) => a + f.stats.rows, 0);
+    document.getElementById('import-summary').innerHTML =
+        `<strong>${parsedFiles.length}</strong> arquivo(s) — <strong>${total.toLocaleString()}</strong> registros prontos para importar.`;
+}
+
+function renderMap(gpsRows) {
+    if (!gpsRows || gpsRows.length === 0) return;
+    const latLngs = gpsRows.map(r => [parseFloat(r.latitude ?? r.lat), parseFloat(r.longitude ?? r.lon)]).filter(([a,b]) => !isNaN(a) && !isNaN(b) && (a!==0||b!==0));
+    if (latLngs.length === 0) return;
+
+    if (!previewMap) {
+        previewMap = L.map('preview-map').setView(latLngs[0], 13);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(previewMap);
+    } else {
+        previewMap.eachLayer(l => { if (l.getLatLngs || l.getLatLng) previewMap.removeLayer(l); });
+    }
+
+    const poly = L.polyline(latLngs, { color: '#6366f1', weight: 5, opacity: 0.9 }).addTo(previewMap);
+    L.circleMarker(latLngs[0], { color:'#34d399', fillColor:'#34d399', fillOpacity:1, radius:7 }).bindPopup('<strong style="color:#34d399">Início do Trajeto</strong>').addTo(previewMap);
+    L.circleMarker(latLngs.at(-1), { color:'#f87171', fillColor:'#f87171', fillOpacity:1, radius:7 }).bindPopup('<strong style="color:#f87171">Fim do Trajeto</strong>').addTo(previewMap);
+    previewMap.fitBounds(poly.getBounds(), { padding: [30, 30] });
+}
+
+function renderTable(parsed) {
+    const cols = parsed.headers.slice(0, 10);
+    document.getElementById('tbl-head').innerHTML = `<tr>${cols.map(h => `<th>${h}</th>`).join('')}</tr>`;
+    const tbody = document.getElementById('tbl-body');
+    tbody.innerHTML = '';
+    parsed.rows.slice(0, 25).forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = cols.map(h => {
+            const v = row[h];
+            const isNum = v !== '' && !isNaN(parseFloat(v));
+            return `<td style="${isNum ? 'color:var(--text-1)' : ''}">${v != null && v !== '' ? v : '<span style="opacity:0.25">—</span>'}</td>`;
+        }).join('');
+        tbody.appendChild(tr);
+    });
+}
+
+function toggleMapTheme() {
+    document.getElementById('preview-map').classList.toggle('map-dark');
+}
+
+// ===== IMPORT =====
+async function importarDados() {
+    if (parsedFiles.length === 0) { toast('Nenhum arquivo carregado.', 'error'); return; }
+    const auth = getAuth();
+    const device_id = auth.device_id || '039c93';
+
+    const btn = document.getElementById('btn-import');
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Importando...`;
+
+    let inserted = 0;
+    for (let fi = 0; fi < parsedFiles.length; fi++) {
+        const f = parsedFiles[fi];
+        const id = fileId(f.name);
+        setStatus(id, 'uploading', 'Importando...');
+
+        const { mapping: m, rows } = f;
+        const records = rows.map(row => {
+            const spd = parseFloat(row[m.speed]);
+            const speedKmh = m.speed?.includes('Meters') ? (isNaN(spd) ? null : +(spd * 3.6).toFixed(1)) : (isNaN(spd) ? null : spd);
+            const lat = parseFloat(row[m.latitude]), lon = parseFloat(row[m.longitude]);
+            const rpm = parseFloat(row[m.rpm]), temp = parseFloat(row[m.coolant_temp]);
+            const volt = parseFloat(row[m.voltage]), fuel = parseFloat(row[m.fuel_level]);
+            const load = parseFloat(row[m.engine_load]), tps = parseFloat(row[m.throttle_pos]);
+            return {
+                device_id,
+                timestamp: row[m.timestamp] || new Date().toISOString(),
+                latitude: isNaN(lat) || lat === 0 ? null : lat,
+                longitude: isNaN(lon) || lon === 0 ? null : lon,
+                speed: speedKmh,
+                rpm: isNaN(rpm) ? null : rpm,
+                coolant_temp: isNaN(temp) ? null : temp,
+                voltage: isNaN(volt) ? null : volt,
+                fuel_level: isNaN(fuel) ? null : fuel,
+                engine_load: isNaN(load) ? null : load,
+                throttle_pos: isNaN(tps) ? null : tps,
+                source: f.source
+            };
+        }).filter(r => r.timestamp);
+
+        try {
+            const CHUNK = 200;
+            for (let i = 0; i < records.length; i += CHUNK) {
+                const chunk = records.slice(i, i + CHUNK);
+                const res = await fetch(`${API_URL}/api/import/batch`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ device_id, records: chunk })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+                const data = await res.json().catch(() => ({}));
+                inserted += data.inserted ?? chunk.length;
+                const pct = Math.round(((fi + (i + CHUNK) / records.length) / parsedFiles.length) * 100);
+                document.getElementById('progress-fill').style.width = `${Math.min(99, pct)}%`;
+                document.getElementById('import-summary').innerHTML = `Importando <strong>${Math.min(i+CHUNK, records.length).toLocaleString()}</strong>/<strong>${records.length.toLocaleString()}</strong> de <em>${f.name}</em>...`;
+            }
+            setStatus(id, 'done', 'Importado!');
+            toast(`${f.name} — ${records.length.toLocaleString()} registros importados.`, 'success');
+        } catch(e) {
+            setStatus(id, 'error', e.message);
+            toast(`Erro ao importar ${f.name}: ${e.message}`, 'error');
+        }
+    }
+
+    document.getElementById('progress-fill').style.width = '100%';
+    document.getElementById('import-summary').innerHTML = `<strong style="color:var(--green)">✓ Concluído!</strong> ${inserted.toLocaleString()} registros adicionados ao sistema.`;
+    btn.disabled = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Concluído`;
+
+    setTimeout(() => {
+        if (confirm('Importação concluída com sucesso!\n\nDeseja ir para o Dashboard agora?'))
+            window.location.href = 'dashboard.html';
+    }, 600);
+}
+
+function resetAll() {
+    parsedFiles = [];
+    document.getElementById('file-list').innerHTML = '';
+    document.getElementById('preview-section').style.display = 'none';
+    document.getElementById('progress-fill').style.width = '0%';
+    fi.value = '';
+    if (previewMap) { previewMap.eachLayer(l => { if (l.getLatLngs || l.getLatLng) previewMap.removeLayer(l); }); }
+}
+
+function toast(msg, type = 'info') {
+    const icons = {
+        success: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+        error:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+        info:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`
+    };
+    const el = document.createElement('div');
+    el.className = `toast t-${type}`;
+    el.innerHTML = `${icons[type]||icons.info}<span>${msg}</span>`;
+    document.getElementById('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 5000);
+}
+</script>
+</body>
+</html>

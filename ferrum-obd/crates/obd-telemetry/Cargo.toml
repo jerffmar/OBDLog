@@ -1,0 +1,9 @@
+[package]
+name = "obd-telemetry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+crc32fast = { workspace = true }
+obd-math = { path = "../obd-math" }
