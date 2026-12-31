@@ -993,7 +993,8 @@ internal fun FullScreenDashboardScreen(
     val pages = state.dashboardPages.ifEmpty { defaultDashboardPages() }
     val corridaTabIdx = pages.size
     val mediaTabIdx = pages.size + 1
-    val totalPages = pages.size + 2
+    val studioPages = state.studioPages
+    val totalPages = pages.size + 2 + studioPages.size
     val initialPage = state.settings.lastDashboardPage.coerceIn(0, totalPages - 1)
     val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { totalPages })
     val coroutineScope = rememberCoroutineScope()
@@ -1068,6 +1069,14 @@ internal fun FullScreenDashboardScreen(
                     MediaDashboardPage(
                         state = state,
                         actions = actions,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                page >= mediaTabIdx + 1 -> {
+                    val studioSpec = studioPages[page - (mediaTabIdx + 1)]
+                    CustomDashboardRenderer(
+                        spec = studioSpec,
+                        snapshot = snapshot,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -1262,6 +1271,31 @@ internal fun FullScreenDashboardScreen(
                         fontWeight = if (activePageIdx == mediaTabIdx) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                     )
+                }
+
+                // Synced Ferrum Studio pages
+                studioPages.forEachIndexed { sIdx, sp ->
+                    val targetIdx = mediaTabIdx + 1 + sIdx
+                    val active = activePageIdx == targetIdx
+                    Spacer(Modifier.width(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(FullPillShape)
+                            .background(if (active) AccentViolet else CardElevated)
+                            .clickable {
+                                lastBarInteraction = System.currentTimeMillis()
+                                coroutineScope.launch { pagerState.animateScrollToPage(targetIdx) }
+                            }
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = sp.name,
+                            color = if (active) BgCanvas else TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
                 }
 
                 Spacer(Modifier.weight(1f))

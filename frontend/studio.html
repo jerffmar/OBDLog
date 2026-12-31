@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferrum Dashboard Studio — OBDLog</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@500;700;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="studio.css">
+</head>
+<body>
+    <!-- TOP TOOLBAR -->
+    <header class="studio-topbar">
+        <div class="brand-group">
+            <a class="btn btn-sm" href="dashboard.html">← Dashboard</a>
+            <span class="brand-badge">FERRUM STUDIO</span>
+        </div>
+        <div class="topbar-sep"></div>
+
+        <div class="tool-group">
+            <span class="tool-label">Headunit</span>
+            <select id="preset-select" class="ctrl-select"></select>
+            <div id="custom-vp-inputs" style="display:none;gap:4px;align-items:center;">
+                <input id="vp-w" type="number" class="ctrl-input ctrl-input-num" value="1024" min="320" max="3840">
+                <span>×</span>
+                <input id="vp-h" type="number" class="ctrl-input ctrl-input-num" value="600" min="240" max="2160">
+                <span>@</span>
+                <input id="vp-dpi" type="number" class="ctrl-input ctrl-input-num" value="160" min="120" max="480">
+                <span>dpi</span>
+            </div>
+        </div>
+        <div class="topbar-sep"></div>
+
+        <div class="tool-group">
+            <span class="tool-label">Zoom</span>
+            <select id="zoom-select" class="ctrl-select">
+                <option value="0.5">50%</option>
+                <option value="0.75">75%</option>
+                <option value="1" selected>100% (1:1 dp)</option>
+                <option value="1.25">125%</option>
+                <option value="1.5">150%</option>
+            </select>
+            <button id="btn-grid" class="btn btn-sm active">Grade 16dp</button>
+        </div>
+        <div class="topbar-sep"></div>
+
+        <div class="tool-group">
+            <button id="btn-undo" class="btn btn-sm" title="Desfazer (Ctrl+Z)">↶</button>
+            <button id="btn-redo" class="btn btn-sm" title="Refazer (Ctrl+Y)">↷</button>
+            <button id="btn-mode" class="btn btn-sm">▶ Preview ao Vivo</button>
+        </div>
+
+        <div style="flex:1;"></div>
+
+        <div class="tool-group">
+            <button id="btn-export" class="btn btn-sm">Exportar JSON</button>
+            <button id="btn-import" class="btn btn-sm">Importar JSON</button>
+            <input id="import-file" type="file" accept=".json" style="display:none;">
+            <button id="btn-save" class="btn btn-primary btn-sm">Salvar & Sincronizar</button>
+        </div>
+    </header>
+
+    <!-- 3-COLUMN WORKSPACE -->
+    <main class="studio-body">
+        <!-- LEFT PANE: DATA & FORMULAS -->
+        <aside class="pane pane-left">
+            <div class="pane-header">
+                <span>Dados & Fórmulas</span>
+                <button id="btn-new-formula" class="btn btn-sm btn-primary">+ Fórmula</button>
+            </div>
+            <div class="pane-scroll">
+                <input id="pid-search" class="ctrl-input pid-search" placeholder="Buscar PID ou sensor...">
+                <div id="calc-fields-list"></div>
+                <div id="pid-catalog-list"></div>
+            </div>
+        </aside>
+
+        <!-- CENTER CANVAS -->
+        <section class="canvas-stage" id="canvas-stage">
+            <div class="viewport-wrapper" id="viewport-wrapper">
+                <div class="canvas-meta-badge" id="canvas-meta-badge">1024×600 px @ 160 dpi → 1024×600 dp</div>
+                <div class="ruler-top" id="ruler-top"></div>
+                <div class="ruler-left" id="ruler-left"></div>
+                <div class="headunit-canvas show-grid" id="headunit-canvas"></div>
+            </div>
+        </section>
+
+        <!-- RIGHT PANE: PROPERTIES INSPECTOR -->
+        <aside class="pane pane-right">
+            <div class="inspector-tabs">
+                <button class="inspector-tab active" data-tab="data">Dados</button>
+                <button class="inspector-tab" data-tab="style">Estilo</button>
+            </div>
+            <div class="pane-scroll" id="inspector-content">
+                <p style="color:var(--text-3);font-size:12px;">Selecione um widget no canvas ou arraste um PID da esquerda.</p>
+            </div>
+        </aside>
+    </main>
+
+    <!-- BOTTOM PAGE TABS -->
+    <footer class="studio-bottombar">
+        <div id="page-tabs" style="display:flex;gap:4px;align-items:center;"></div>
+        <button id="btn-add-page" class="btn btn-sm">+ Página</button>
+        <button id="btn-dup-page" class="btn btn-sm">Duplicar</button>
+        <button id="btn-rename-page" class="btn btn-sm">Renomear</button>
+        <button id="btn-del-page" class="btn btn-sm btn-danger">Excluir</button>
+    </footer>
+
+    <!-- FORMULA MODAL -->
+    <div class="modal-backdrop" id="formula-modal">
+        <div class="modal-card">
+            <h3>Nova Fórmula / Campo Calculado</h3>
+            <div class="field-grid-2">
+                <div class="field-row">
+                    <label>ID (ex: CALC_RPM_K)</label>
+                    <input id="f-id" class="ctrl-input" placeholder="CALC_POT_EST">
+                </div>
+                <div class="field-row">
+                    <label>Rótulo</label>
+                    <input id="f-label" class="ctrl-input" placeholder="RPM x1000">
+                </div>
+            </div>
+            <div class="field-grid-2">
+                <div class="field-row">
+                    <label>Unidade</label>
+                    <input id="f-unit" class="ctrl-input" placeholder="krpm">
+                </div>
+                <div class="field-row">
+                    <label>Casas Decimais</label>
+                    <input id="f-dec" type="number" class="ctrl-input" value="2" min="0" max="4">
+                </div>
+            </div>
+            <div class="field-row">
+                <label>Expressão (compatível com obd-math)</label>
+                <input id="f-expr" class="ctrl-input" style="font-family:var(--font-mono);" placeholder="((PID_010C * 0.25) / 1000)">
+            </div>
+            <div id="f-validation" class="validation-ok">Informe uma expressão para validar.</div>
+            <div class="field-row">
+                <label>Inserir PID rapidamente</label>
+                <div class="chip-row" id="f-pid-chips"></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+                <button id="btn-f-cancel" class="btn">Cancelar</button>
+                <button id="btn-f-save" class="btn btn-primary">Salvar Fórmula</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <script src="studio.js"></script>
+</body>
+</html>

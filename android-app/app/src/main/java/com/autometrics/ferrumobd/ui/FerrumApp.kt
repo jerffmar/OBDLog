@@ -140,6 +140,7 @@ data class FerrumUiState(
     val availableUpdate: com.autometrics.ferrumobd.update.RemoteApkInfo? = null,
     val driverEconomy: DriverEconomyState = DriverEconomyState(),
     val nowPlaying: com.autometrics.ferrumobd.service.MediaNowPlaying = com.autometrics.ferrumobd.service.MediaNowPlaying(),
+    val studioPages: List<DashboardLayoutSpec> = emptyList(),
 )
 
 interface FerrumUiActions {
@@ -181,6 +182,7 @@ interface FerrumUiActions {
     fun onSetRevenue(valueBrl: Float)
     fun onSetFuelPrice(valueBrl: Float)
     fun onOpenMediaPermission()
+    fun onSyncStudioDashboards()
 }
 
 internal enum class ConfirmAction {
@@ -2790,6 +2792,7 @@ private val NoopActions = object : FerrumUiActions {
     override fun onSetRevenue(valueBrl: Float) {}
     override fun onSetFuelPrice(valueBrl: Float) {}
     override fun onOpenMediaPermission() {}
+    override fun onSyncStudioDashboards() {}
     override fun onEvalFormula(formula: String, payloadHex: String): Float = 1726f
     override fun onClearMil() {}
     override fun onClearDtcs() {}

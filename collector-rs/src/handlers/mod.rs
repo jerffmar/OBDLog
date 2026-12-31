@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod dashboards;
 pub mod dtc;
 pub mod health;
 pub mod import;

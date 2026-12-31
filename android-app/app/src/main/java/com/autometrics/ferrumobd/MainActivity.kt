@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
     private var btManager: BluetoothDeviceManager? = null
     private var audioManager: AudioManager? = null
     private lateinit var settingsStore: com.autometrics.ferrumobd.ui.AppSettingsStore
+    private lateinit var studioRepo: com.autometrics.ferrumobd.ui.DashboardSyncRepository
     private lateinit var appUpdater: AppUpdater
 
     private var uiState by mutableStateOf(FerrumUiState())
@@ -64,9 +65,11 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
         super.onCreate(savedInstanceState)
 
         settingsStore = com.autometrics.ferrumobd.ui.AppSettingsStore(this)
+        studioRepo = com.autometrics.ferrumobd.ui.DashboardSyncRepository(this)
         appUpdater = AppUpdater(applicationContext)
         val loadedSettings = settingsStore.loadSettings()
         val loadedPages = settingsStore.loadPages()
+        val loadedStudioPages = studioRepo.loadCachedPages()
         val nowMs = System.currentTimeMillis()
         val todayKey = com.autometrics.ferrumobd.ui.DriverEconomyCalc.operationalDayKey(nowMs)
         val weekKey = com.autometrics.ferrumobd.ui.DriverEconomyCalc.operationalWeekKey(nowMs)
@@ -108,6 +111,7 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
             settings = loadedSettings,
             dashboardPages = loadedPages,
             driverEconomy = loadedEconomy,
+            studioPages = loadedStudioPages,
         )
         if (initialPending > 0) {
             ObdForegroundService.syncPendingNow(this)
@@ -122,6 +126,7 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
         setContent {
             LaunchedEffect(Unit) {
                 delay(4_000L)
+                onSyncStudioDashboards()
                 while (true) {
                     checkForUpdatesSilently()
                     delay(30L * 60L * 1000L)
@@ -343,6 +348,19 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
 
     override fun onOpenMediaPermission() {
         com.autometrics.ferrumobd.service.MediaMonitorService.openListenerSettings(this)
+    }
+
+    override fun onSyncStudioDashboards() {
+        val url = uiState.serverUrl
+        val email = uiState.email
+        val dev = uiState.deviceId
+        CoroutineScope(Dispatchers.Main).launch {
+            val synced = studioRepo.sync(url, email, dev)
+            uiState = uiState.copy(
+                studioPages = synced,
+                statusMessage = "Studio: ${synced.size} página(s) sincronizada(s)",
+            )
+        }
     }
 
     override fun onClearMil() {

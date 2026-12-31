@@ -1,4 +1,4 @@
-﻿-- ============================================================
+-- ============================================================
 -- AutoMetrics / OBDLog — PostgreSQL 16 Schema
 -- Host: db.jerffmar.com:5432
 -- Database: obdlog
@@ -210,3 +210,26 @@ FROM obd_telemetria
 WHERE session_id IS NOT NULL
 GROUP BY session_id, device_id, cliente_id
 ORDER BY inicio_viagem DESC;
+
+-- ============================================================
+-- 8. Tabela: user_dashboard_pages
+-- Ferrum Dashboard Studio — layouts JSON versionados (Web <-> Android)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS user_dashboard_pages (
+    id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    cliente_id      INTEGER NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    name            VARCHAR(120) NOT NULL,
+    slug            VARCHAR(140) NOT NULL,
+    layout_json     JSONB NOT NULL,
+    viewport_preset VARCHAR(64) NOT NULL DEFAULT '1024x600@160',
+    version         INTEGER NOT NULL DEFAULT 1,
+    is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at      TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_dashboard_pages_cliente_updated
+    ON user_dashboard_pages (cliente_id, updated_at DESC);
+
+COMMENT ON TABLE user_dashboard_pages IS 'Páginas customizadas criadas no Ferrum Dashboard Studio (schema_version=1)';

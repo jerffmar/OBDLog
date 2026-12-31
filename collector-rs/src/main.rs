@@ -15,7 +15,7 @@ use tracing::info;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::config::Config;
-use crate::handlers::{auth, dtc, health, import, payment, telemetry, upload};
+use crate::handlers::{auth, dashboards, dtc, health, import, payment, telemetry, upload};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -32,6 +32,7 @@ async fn main() -> anyhow::Result<()> {
     let config = Config::from_env();
     let pool = db::init_pool(&config.database_url).await?;
     handlers::dtc::init_dtc_catalog(&pool).await?;
+    handlers::dashboards::init_dashboards_schema(&pool).await?;
 
     info!("🚀 Iniciando OBDLog Rust Collector em {}:{}", config.host, config.port);
 
@@ -59,6 +60,14 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/import/batch", post(import::import_batch_handler))
         .route("/api/dtc", get(dtc::list_dtcs))
         .route("/api/dtc/:code", get(dtc::get_dtc_by_code))
+        .route("/api/dashboards/catalog", get(dashboards::get_catalog))
+        .route("/api/dashboards", get(dashboards::list_dashboards).post(dashboards::create_dashboard))
+        .route(
+            "/api/dashboards/:id",
+            get(dashboards::get_dashboard)
+                .put(dashboards::update_dashboard)
+                .delete(dashboards::delete_dashboard),
+        )
         .route("/api/telemetria/veiculos", get(telemetry::listar_veiculos))
         .route("/api/telemetria/veiculos/:device_id/ultimo", get(telemetry::ultimo_status))
         .route("/api/telemetria/veiculos/:device_id/historico", get(telemetry::historico_telemetria))
