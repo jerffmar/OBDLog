@@ -1628,7 +1628,12 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                     </div>
                     <div>
-                        <div class="stat-label">Última Atualização</div>
+                        <div class="stat-label" style="display:flex;align-items:center;gap:6px;">
+                            <span>Última Atualização</span>
+                            <span style="display:inline-flex;align-items:center;gap:4px;font-size:0.65rem;color:var(--green);background:rgba(52,211,153,0.12);padding:1px 6px;border-radius:999px;font-weight:600;letter-spacing:0.03em;">
+                                <span style="width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;"></span>GPS 24/7
+                            </span>
+                        </div>
                         <div class="stat-value" id="map-last-update" style="font-size:1rem;">--:--:--</div>
                         <div id="map-countdown" style="font-size:0.72rem;color:var(--text-3);">Próx. em 10s</div>
                     </div>
@@ -2068,10 +2073,9 @@
                 setTimeout(() => {
                     if (!mapInstance) inicializarMapaGPS();
                     else mapInstance.invalidateSize();
-                    startMapLocationPolling();
+                    atualizarLocalizacaoMapa(!mapHasCenteredOnVehicle);
                 }, 100);
             } else {
-                stopMapLocationPolling();
                 if (tabId === 'tab-viagens') {
                     carregarViagens();
                 } else if (tabId === 'tab-dados') {
@@ -2160,11 +2164,26 @@
             }
         }
 
+        let mapFetchInFlight = false;
+        let mapConsecutiveErrors = 0;
+
         async function atualizarLocalizacaoMapa(forceCenter = false) {
-            if (!veiculoAtual) return;
+            if (!veiculoAtual || mapFetchInFlight) return;
+            mapFetchInFlight = true;
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 8000);
             try {
-                const res = await fetch(`${API_URL}/api/veiculos/${encodeURIComponent(veiculoAtual)}/ultimo`, { cache: 'no-store' });
-                if (!res.ok) return;
+                const res = await fetch(`${API_URL}/api/veiculos/${encodeURIComponent(veiculoAtual)}/ultimo`, {
+                    cache: 'no-store',
+                    signal: ctrl.signal
+                });
+                if (!res.ok) {
+                    mapConsecutiveErrors++;
+                    const cd = document.getElementById('map-countdown');
+                    if (cd) cd.textContent = 'Reconectando...';
+                    return;
+                }
+                mapConsecutiveErrors = 0;
                 const d = await res.json();
                 const rpmVal = d.rpm != null ? Number(d.rpm) : null;
                 const speedVal = d.speed != null ? Number(d.speed) : null;
@@ -2234,7 +2253,7 @@
                             `Velocidade: <strong>${speedVal != null ? Math.round(speedVal) : '--'} km/h</strong><br>` +
                             `Último reporte: ${popupTime}`
                         );
-                        if (forceCenter || !mapHasCenteredOnVehicle) {
+                        if (mapInstance && (forceCenter || !mapHasCenteredOnVehicle) && document.getElementById('tab-mapa')?.classList.contains('active')) {
                             mapInstance.setView([lat, lon], 16);
                             mapVehicleMarker.openPopup();
                             mapHasCenteredOnVehicle = true;
@@ -2244,12 +2263,18 @@
                     coordsEl.textContent = 'Sem GPS registrado';
                 }
             } catch (e) {
+                mapConsecutiveErrors++;
+                const cd = document.getElementById('map-countdown');
+                if (cd) cd.textContent = 'Reconectando...';
                 console.error('Erro ao atualizar localização:', e);
+            } finally {
+                clearTimeout(timer);
+                mapFetchInFlight = false;
             }
         }
 
         function startMapLocationPolling() {
-            stopMapLocationPolling();
+            if (mapLocationInterval) return;
             mapNextRefreshSec = 10;
             atualizarLocalizacaoMapa(true);
             mapLocationInterval = setInterval(() => {
@@ -2257,11 +2282,25 @@
                 atualizarLocalizacaoMapa(false);
             }, 10000);
             mapCountdownInterval = setInterval(() => {
+                if (mapConsecutiveErrors > 0) return;
                 mapNextRefreshSec = Math.max(0, mapNextRefreshSec - 1);
                 const cd = document.getElementById('map-countdown');
                 if (cd) cd.textContent = `Próx. em ${mapNextRefreshSec}s`;
             }, 1000);
         }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && veiculoAtual) {
+                mapNextRefreshSec = 10;
+                atualizarLocalizacaoMapa(false);
+            }
+        });
+        window.addEventListener('online', () => {
+            if (veiculoAtual) {
+                mapNextRefreshSec = 10;
+                atualizarLocalizacaoMapa(false);
+            }
+        });
 
         function stopMapLocationPolling() {
             if (mapLocationInterval) { clearInterval(mapLocationInterval); mapLocationInterval = null; }
@@ -2733,6 +2772,7 @@
         }
         inicializarGraficos();
         carregarVeiculos();
+        startMapLocationPolling();
         
         // ==========================================
         // ===== INTEGRATED DROPBOX / IMPORT TAB =====

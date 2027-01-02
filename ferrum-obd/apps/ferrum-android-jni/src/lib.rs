@@ -323,6 +323,19 @@ pub extern "system" fn Java_com_autometrics_ferrumobd_jni_FerrumNative_nativeSca
     JNI_TRUE
 }
 
+#[no_mangle]
+pub extern "system" fn Java_com_autometrics_ferrumobd_jni_FerrumNative_nativeSetPriorityPidMask(
+    _env: JNIEnv,
+    _cls: JClass,
+    handle: jlong,
+    mask: jint,
+) {
+    if handle != 0 {
+        let session = unsafe { &*(handle as *const FerrumJniSession) };
+        session.set_priority_pid_mask(mask as u32);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -369,5 +382,41 @@ mod tests {
         assert!(rpm > 100.0, "expected RPM > 100, got {rpm}");
         assert!(inj > 0.5, "expected K7M KWP2000 injection time > 0.5ms, got {inj}");
         sess.stop();
+    }
+
+    #[test]
+    fn priority_pid_scheduler_respects_active_panel_modes() {
+        use session::{
+            should_poll_pid, PID_BIT_ECT, PID_BIT_LTFT, PID_BIT_MAP, PID_BIT_RPM, PID_BIT_SPEED,
+            PID_BIT_STFT, PID_BIT_TIMING, PID_FLAG_RELAXED,
+        };
+
+        // Mask 0 falls back to DEFAULT_PRIORITY_MASK (RPM, MAP, MAF, Speed, TPS every tick)
+        assert!(should_poll_pid(0, 1, 0));
+        assert!(should_poll_pid(1, 3, 0));
+        assert!(should_poll_pid(3, 5, 0));
+        assert!(!should_poll_pid(10, 1, 0));
+
+        // Motor mode: Timing/STFT/LTFT/MAP every tick; RPM/Speed degraded to every 8 ticks
+        let motor_mask = PID_BIT_MAP | PID_BIT_STFT | PID_BIT_LTFT | PID_BIT_TIMING | PID_BIT_ECT;
+        assert!(should_poll_pid(10, 1, motor_mask));
+        assert!(should_poll_pid(8, 2, motor_mask));
+        assert!(should_poll_pid(9, 3, motor_mask));
+        assert!(should_poll_pid(1, 4, motor_mask));
+        let rpm_hits = (0..24).filter(|&t| should_poll_pid(0, t, motor_mask)).count();
+        let spd_hits = (0..24).filter(|&t| should_poll_pid(3, t, motor_mask)).count();
+        assert_eq!(rpm_hits, 3);
+        assert_eq!(spd_hits, 3);
+
+        // Acceleration mode: only RPM + Speed every tick
+        let accel_mask = PID_BIT_RPM | PID_BIT_SPEED;
+        assert!(should_poll_pid(0, 7, accel_mask));
+        assert!(should_poll_pid(3, 7, accel_mask));
+        assert!((0..24).filter(|&t| should_poll_pid(8, t, accel_mask)).count() == 1);
+
+        // Relaxed (Media) mode: priority PIDs polled every 4 ticks
+        let media_mask = PID_FLAG_RELAXED | PID_BIT_RPM | PID_BIT_SPEED;
+        assert_eq!((0..16).filter(|&t| should_poll_pid(0, t, media_mask)).count(), 4);
+        assert_eq!((0..16).filter(|&t| should_poll_pid(3, t, media_mask)).count(), 4);
     }
 }

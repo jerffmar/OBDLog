@@ -168,6 +168,7 @@ internal fun DriverFiveColumnDashboard(
     onAdjustFuelPrice: (Float) -> Unit,
     onSetRevenue: (Float) -> Unit,
     onSetFuelPrice: (Float) -> Unit,
+    @Suppress("UNUSED_PARAMETER") tick: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     val fuelPrice = settings.fuelPricePerL
@@ -1004,13 +1005,23 @@ internal fun FullScreenDashboardScreen(
     var topBarVisible by remember { mutableStateOf(true) }
     var lastBarInteraction by remember { mutableStateOf(0L) }
 
-    LaunchedEffect(pagerState.settledPage) {
+    LaunchedEffect(pagerState.settledPage, pages, studioPages) {
         if (pagerState.settledPage != state.settings.lastDashboardPage) {
             actions.onUpdateSettings(state.settings.copy(lastDashboardPage = pagerState.settledPage))
         }
         if (pagerState.settledPage >= pages.size && editMode) {
             editMode = false
         }
+        val mask = when {
+            pagerState.settledPage == corridaTabIdx -> ScannerPidPriority.maskForCorrida()
+            pagerState.settledPage == mediaTabIdx -> ScannerPidPriority.maskForMedia()
+            pagerState.settledPage >= mediaTabIdx + 1 -> {
+                val spec = studioPages.getOrNull(pagerState.settledPage - (mediaTabIdx + 1))
+                if (spec != null) ScannerPidPriority.maskForStudioSpec(spec) else ScannerPidPriority.DEFAULT_MASK
+            }
+            else -> ScannerPidPriority.maskForDashboardPage(pages[pagerState.settledPage.coerceIn(0, pages.lastIndex)])
+        }
+        actions.onUpdatePriorityPidMask(mask)
     }
 
     LaunchedEffect(topBarVisible, lastBarInteraction, editMode) {
@@ -1052,6 +1063,7 @@ internal fun FullScreenDashboardScreen(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
         ) { page ->
+            val pageTick = telemetryTick.intValue
             when {
                 page == corridaTabIdx -> {
                     DriverFiveColumnDashboard(
@@ -1062,6 +1074,7 @@ internal fun FullScreenDashboardScreen(
                         onAdjustFuelPrice = actions::onAdjustFuelPrice,
                         onSetRevenue = actions::onSetRevenue,
                         onSetFuelPrice = actions::onSetFuelPrice,
+                        tick = pageTick,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -1077,6 +1090,7 @@ internal fun FullScreenDashboardScreen(
                     CustomDashboardRenderer(
                         spec = studioSpec,
                         snapshot = snapshot,
+                        tick = pageTick,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -1106,6 +1120,7 @@ internal fun FullScreenDashboardScreen(
                                                 snapshot = snapshot,
                                                 settings = state.settings,
                                                 editMode = editMode,
+                                                tick = pageTick,
                                                 onClick = { if (editMode) editingSlotIdx = idx },
                                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                                             )
@@ -1360,6 +1375,7 @@ private fun DashboardWidgetCard(
     snapshot: TelemetrySnapshot,
     settings: AppSettings,
     editMode: Boolean,
+    @Suppress("UNUSED_PARAMETER") tick: Int = 0,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1885,6 +1901,9 @@ internal fun CategorizedSettingsScreen(
                 SettingsCategory.CLOUD_BRC -> {
                     SettingsToggleRow("Enviar relatórios ao servidor", "Fila SQLite offline + envio automático", state.cloudUploadEnabled) {
                         actions.onToggleCloudUpload(it)
+                    }
+                    SettingsToggleRow("Rastreamento GPS contínuo em 2º plano", "Envia localização a cada 10s mesmo sem OBD ou com app fechado", s.continuousGpsTracking) {
+                        actions.onUpdateSettings(s.copy(continuousGpsTracking = it))
                     }
                     SettingsToggleRow("Sincronizar .BRC do Car Scanner", "Lê relatórios antigos (root fallback) e envia", s.autoSyncCarScannerBrc) {
                         actions.onUpdateSettings(s.copy(autoSyncCarScannerBrc = it))

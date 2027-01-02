@@ -67,6 +67,7 @@ private fun resolveThresholdColor(t: ThresholdSpec, value: Float): Color {
 internal fun CustomDashboardRenderer(
     spec: DashboardLayoutSpec,
     snapshot: TelemetrySnapshot,
+    @Suppress("UNUSED_PARAMETER") tick: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     val compiledCalcs = remember(spec.id, spec.version) {

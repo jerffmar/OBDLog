@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
     private var uiState by mutableStateOf(FerrumUiState())
     private val telemetryTick = mutableIntStateOf(0)
     private var autoConnectTriggered = false
+    private var currentPriorityPidMask: Int = com.autometrics.ferrumobd.ui.ScannerPidPriority.DEFAULT_MASK
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -78,6 +79,7 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
         studioRepo = com.autometrics.ferrumobd.ui.DashboardSyncRepository(this)
         appUpdater = AppUpdater(applicationContext)
         val loadedSettings = settingsStore.loadSettings()
+        val loadedCloud = settingsStore.loadCloudConfig()
         val loadedPages = settingsStore.loadPages()
         val loadedStudioPages = studioRepo.loadCachedPages()
         val loadedWg = com.autometrics.ferrumobd.vpn.WireGuardManager.currentState(this)
@@ -129,6 +131,10 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
             dateText = dateFmt.format(now),
             mediaPlaying = audioManager?.isMusicActive == true,
             nativeLoaded = FerrumNative.isLoaded,
+            serverUrl = loadedCloud.serverUrl,
+            email = loadedCloud.email,
+            deviceId = loadedCloud.deviceId,
+            cloudUploadEnabled = loadedCloud.uploadEnabled,
             settings = loadedSettings,
             dashboardPages = loadedPages,
             driverEconomy = loadedEconomy,
@@ -323,6 +329,7 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
     private fun requestRuntimePermissions() {
         val perms = buildList {
             add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
             if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
                 add(Manifest.permission.READ_EXTERNAL_STORAGE)
             }
@@ -484,6 +491,7 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
             brcPath = nextBrcPath(),
         )
         if (ok) {
+            FerrumNative.setPriorityPidMask(sessionHandle, currentPriorityPidMask)
             ObdForegroundService.start(this, sessionHandle, uiState.serverUrl, uiState.cloudUploadEnabled)
             uiState = uiState.copy(
                 maxSpeedKmh = 0f,
@@ -527,6 +535,7 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
                 Log.i("OBDLogBT", "nativeStartLive($mode, 127.0.0.1:$port) -> $ok")
                 runOnUiThread {
                     if (ok) {
+                        FerrumNative.setPriorityPidMask(sessionHandle, currentPriorityPidMask)
                         btManager?.saveLastObdScanner(adapter.address, adapter.name, useBle)
                         ObdForegroundService.start(this, sessionHandle, uiState.serverUrl, uiState.cloudUploadEnabled)
                         uiState = uiState.copy(
@@ -551,7 +560,11 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
             FerrumNative.nativeStop(sessionHandle)
         }
         btBridge.close()
-        ObdForegroundService.stop(this)
+        if (uiState.settings.continuousGpsTracking) {
+            runCatching { ObdForegroundService.startKeepAlive(this) }
+        } else {
+            ObdForegroundService.stop(this)
+        }
         telemetryTick.intValue = telemetryTick.intValue + 1
         uiState = uiState.copy(statusMessage = "Sessão encerrada.")
     }
@@ -638,18 +651,25 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
 
     override fun onUpdateServerUrl(url: String) {
         uiState = uiState.copy(serverUrl = url)
+        settingsStore.saveCloudConfig(url, uiState.email, uiState.deviceId, uiState.cloudUploadEnabled)
     }
 
     override fun onUpdateEmail(email: String) {
         uiState = uiState.copy(email = email)
+        settingsStore.saveCloudConfig(uiState.serverUrl, email, uiState.deviceId, uiState.cloudUploadEnabled)
     }
 
     override fun onUpdateDeviceId(id: String) {
         uiState = uiState.copy(deviceId = id)
+        settingsStore.saveCloudConfig(uiState.serverUrl, uiState.email, id, uiState.cloudUploadEnabled)
     }
 
     override fun onToggleCloudUpload(enabled: Boolean) {
         uiState = uiState.copy(cloudUploadEnabled = enabled)
+        settingsStore.saveCloudConfig(uiState.serverUrl, uiState.email, uiState.deviceId, enabled)
+        if (enabled && uiState.settings.continuousGpsTracking && sessionHandle == 0L) {
+            runCatching { ObdForegroundService.startKeepAlive(this) }
+        }
     }
 
     override fun onSyncOfflineNow() {
@@ -683,6 +703,11 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
         if (FerrumNative.isLoaded && sessionHandle != 0L) {
             FerrumNative.nativeScanAllSensors(sessionHandle)
         }
+    }
+
+    override fun onUpdatePriorityPidMask(mask: Int) {
+        currentPriorityPidMask = mask
+        FerrumNative.setPriorityPidMask(sessionHandle, mask)
     }
 
     override fun onConnectDefaultScanner() {
@@ -797,7 +822,11 @@ class MainActivity : ComponentActivity(), FerrumUiActions {
         btBridge.close()
         btManager?.stop()
         btManager = null
-        ObdForegroundService.stop(this)
+        if (uiState.settings.continuousGpsTracking) {
+            runCatching { ObdForegroundService.startKeepAlive(this) }
+        } else {
+            ObdForegroundService.stop(this)
+        }
         super.onDestroy()
     }
 }

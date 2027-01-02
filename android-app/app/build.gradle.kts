@@ -14,8 +14,8 @@ android {
         applicationId = "com.autometrics.ferrumobd"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.8.0"
+        versionCode = 10
+        versionName = "0.9.1"
 
         val gitSha = providers.exec {
             commandLine("git", "rev-parse", "--short", "HEAD")

@@ -36,6 +36,7 @@ data class AppSettings(
     val dfcoEnabled: Boolean = true,
     // Gravação & Nuvem
     val autoSyncCarScannerBrc: Boolean = true,
+    val continuousGpsTracking: Boolean = true,
 )
 
 enum class DashboardMetricId(
@@ -399,6 +400,7 @@ class AppSettingsStore(context: Context) {
         fuelCorrectionPct = prefs.getInt("fuel_corr_pct", 0),
         dfcoEnabled = prefs.getBoolean("dfco_enabled", true),
         autoSyncCarScannerBrc = prefs.getBoolean("auto_sync_brc", true),
+        continuousGpsTracking = prefs.getBoolean("continuous_gps_tracking", true),
     )
 
     fun saveSettings(s: AppSettings) {
@@ -428,6 +430,30 @@ class AppSettingsStore(context: Context) {
             .putInt("fuel_corr_pct", s.fuelCorrectionPct)
             .putBoolean("dfco_enabled", s.dfcoEnabled)
             .putBoolean("auto_sync_brc", s.autoSyncCarScannerBrc)
+            .putBoolean("continuous_gps_tracking", s.continuousGpsTracking)
+            .apply()
+    }
+
+    data class CloudConfig(
+        val serverUrl: String,
+        val email: String,
+        val deviceId: String,
+        val uploadEnabled: Boolean,
+    )
+
+    fun loadCloudConfig(): CloudConfig = CloudConfig(
+        serverUrl = prefs.getString("cloud_server_url", "https://node0.jerffmar.com") ?: "https://node0.jerffmar.com",
+        email = prefs.getString("cloud_email", "driver@autometrics.local") ?: "driver@autometrics.local",
+        deviceId = prefs.getString("cloud_device_id", "ferrum-headunit") ?: "ferrum-headunit",
+        uploadEnabled = prefs.getBoolean("cloud_upload_enabled", true),
+    )
+
+    fun saveCloudConfig(serverUrl: String, email: String, deviceId: String, uploadEnabled: Boolean) {
+        prefs.edit()
+            .putString("cloud_server_url", serverUrl.trimEnd('/'))
+            .putString("cloud_email", email.trim())
+            .putString("cloud_device_id", deviceId.trim())
+            .putBoolean("cloud_upload_enabled", uploadEnabled)
             .apply()
     }
 

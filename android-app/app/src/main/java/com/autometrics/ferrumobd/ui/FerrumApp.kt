@@ -190,6 +190,7 @@ interface FerrumUiActions {
     fun onToggleWireGuardAutoConnect(enabled: Boolean)
     fun onToggleWireGuard()
     fun onRequestBatteryOptimizationExemption()
+    fun onUpdatePriorityPidMask(mask: Int)
 }
 
 internal enum class ConfirmAction {
@@ -260,6 +261,17 @@ fun FerrumApp(
                 for (i in seedKml.indices) {
                     push(seedRpm[i], seedSpd[i], seedTps[i], seedKml[i])
                 }
+            }
+        }
+
+        LaunchedEffect(currentRoute, hudMode) {
+            when {
+                hudMode -> actions.onUpdatePriorityPidMask(ScannerPidPriority.maskForHud())
+                currentRoute == AppRoute.DASHBOARD -> Unit // handled per-page by FullScreenDashboardScreen
+                currentRoute == AppRoute.ALL_SENSORS -> actions.onUpdatePriorityPidMask(ScannerPidPriority.maskForAllSensors())
+                currentRoute == AppRoute.ACCELERATION -> actions.onUpdatePriorityPidMask(ScannerPidPriority.maskForAcceleration())
+                currentRoute == AppRoute.RECORDING -> actions.onUpdatePriorityPidMask(ScannerPidPriority.maskForCorrida())
+                else -> actions.onUpdatePriorityPidMask(ScannerPidPriority.maskForIdleRoute())
             }
         }
 
@@ -2804,6 +2816,7 @@ private val NoopActions = object : FerrumUiActions {
     override fun onToggleWireGuardAutoConnect(enabled: Boolean) {}
     override fun onToggleWireGuard() {}
     override fun onRequestBatteryOptimizationExemption() {}
+    override fun onUpdatePriorityPidMask(mask: Int) {}
     override fun onEvalFormula(formula: String, payloadHex: String): Float = 1726f
     override fun onClearMil() {}
     override fun onClearDtcs() {}

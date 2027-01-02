@@ -23,10 +23,59 @@ use obd_transport::{AdapterEndpointInfo, LinkKind};
 use std::fs::File;
 use std::io::BufWriter;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+// Priority bitmask bits aligned with `probe_table` indices (0..12)
+pub const PID_BIT_RPM: u32 = 1 << 0;
+pub const PID_BIT_MAP: u32 = 1 << 1;
+pub const PID_BIT_MAF: u32 = 1 << 2;
+pub const PID_BIT_SPEED: u32 = 1 << 3;
+pub const PID_BIT_TPS: u32 = 1 << 4;
+pub const PID_BIT_ECT: u32 = 1 << 5;
+pub const PID_BIT_IAT: u32 = 1 << 6;
+pub const PID_BIT_LOAD: u32 = 1 << 7;
+pub const PID_BIT_STFT: u32 = 1 << 8;
+pub const PID_BIT_LTFT: u32 = 1 << 9;
+pub const PID_BIT_TIMING: u32 = 1 << 10;
+pub const PID_BIT_VOLT: u32 = 1 << 11;
+pub const PID_BIT_ETHANOL: u32 = 1 << 12;
+pub const PID_FLAG_RELAXED: u32 = 1 << 30;
+pub const DEFAULT_PRIORITY_MASK: u32 =
+    PID_BIT_RPM | PID_BIT_MAP | PID_BIT_MAF | PID_BIT_SPEED | PID_BIT_TPS;
+
+/// Decides whether `probe_table[idx]` should be polled on `tick` given the active panel mask.
+pub fn should_poll_pid(idx: usize, tick: u64, priority_mask: u32) -> bool {
+    let effective = if priority_mask == 0 {
+        DEFAULT_PRIORITY_MASK
+    } else {
+        priority_mask
+    };
+    let is_relaxed = (effective & PID_FLAG_RELAXED) != 0;
+    let is_prio = idx < 13 && (effective & (1u32 << idx)) != 0;
+
+    if is_prio {
+        if is_relaxed {
+            (tick + idx as u64) % 4 == 0
+        } else if idx == 11 || idx == 12 {
+            // Battery / Ethanol change slowly
+            (tick + idx as u64) % 6 == 0
+        } else if idx == 5 || idx == 6 {
+            // Coolant / IAT change slowly
+            (tick + idx as u64) % 4 == 0
+        } else {
+            true
+        }
+    } else if idx == 0 || idx == 3 {
+        // Keep RPM and Speed alive in background for trip distance, run time & engine state
+        (tick + (idx as u64) * 3) % 8 == 0
+    } else {
+        // Staggered slow background refresh to avoid ELM327 bursts
+        (tick + (idx as u64) * 2) % 24 == 0
+    }
+}
 
 pub struct SessionParams {
     pub tcp_addr: String,
@@ -45,6 +94,7 @@ pub struct FerrumJniSession {
     clear_dtc_flag: Arc<AtomicBool>,
     reset_map_flag: Arc<AtomicBool>,
     scan_all_flag: Arc<AtomicBool>,
+    priority_pid_mask: Arc<AtomicU32>,
     gps_coords: Arc<Mutex<Option<(f64, f64)>>>,
     last_upload_query: Arc<Mutex<String>>,
     worker: Option<JoinHandle<()>>,
@@ -64,6 +114,7 @@ impl FerrumJniSession {
             clear_dtc_flag: Arc::new(AtomicBool::new(false)),
             reset_map_flag: Arc::new(AtomicBool::new(false)),
             scan_all_flag: Arc::new(AtomicBool::new(false)),
+            priority_pid_mask: Arc::new(AtomicU32::new(DEFAULT_PRIORITY_MASK)),
             gps_coords: Arc::new(Mutex::new(None)),
             last_upload_query: Arc::new(Mutex::new(String::new())),
             worker: None,
@@ -80,6 +131,10 @@ impl FerrumJniSession {
 
     pub fn request_scan_all_sensors(&self) {
         self.scan_all_flag.store(true, Ordering::SeqCst);
+    }
+
+    pub fn set_priority_pid_mask(&self, mask: u32) {
+        self.priority_pid_mask.store(mask, Ordering::Relaxed);
     }
 
     pub fn update_gps(&self, lat: f64, lon: f64) {
@@ -113,6 +168,7 @@ impl FerrumJniSession {
         let clear_dtc_flag = Arc::clone(&self.clear_dtc_flag);
         let reset_map_flag = Arc::clone(&self.reset_map_flag);
         let scan_all_flag = Arc::clone(&self.scan_all_flag);
+        let priority_pid_mask = Arc::clone(&self.priority_pid_mask);
         let gps_coords = Arc::clone(&self.gps_coords);
         let last_upload_query = Arc::clone(&self.last_upload_query);
 
@@ -138,6 +194,7 @@ impl FerrumJniSession {
                 clear_dtc_flag,
                 reset_map_flag,
                 scan_all_flag,
+                priority_pid_mask,
                 gps_coords,
                 last_upload_query,
             ));
@@ -260,6 +317,7 @@ async fn run_session_loop(
     clear_dtc_flag: Arc<AtomicBool>,
     reset_map_flag: Arc<AtomicBool>,
     scan_all_flag: Arc<AtomicBool>,
+    priority_pid_mask: Arc<AtomicU32>,
     gps_coords: Arc<Mutex<Option<(f64, f64)>>>,
     last_upload_query: Arc<Mutex<String>>,
 ) {
@@ -756,167 +814,68 @@ async fn run_session_loop(
             }
         }
 
-        // Fast SAE polling tier (every tick): RPM, MAP, physical MAF (if enabled)
-        if !use_kline_21a0 {
-            for idx in 0..3usize {
-                if !pid_enabled[idx] || pid_cooldown[idx] > 0 {
-                    continue;
-                }
-                let (pid, def, sid, sl) = probe_table[idx];
-                tick_ecu_tried = true;
-                match driver.request_payload(&[0x01, pid], Some(1), now_ms).await {
-                    Ok((_, p)) => {
-                        tick_ecu_ok = true;
-                        if let Ok(v) = eval_rpn(def.rpn, p, Some(&lvc), Some(&mut vars), dt_sec) {
-                            if is_sane_pid_value(pid, v) {
-                                slots[sl] = v;
-                                lvc.write(sid, v, now_ms, FLAG_VALID);
-                                pid_fails[idx] = 0;
-                            }
-                        }
-                    }
-                    Err(_) => {
-                        pid_fails[idx] = pid_fails[idx].saturating_add(1);
-                        if pid_fails[idx] >= 3 {
-                            pid_fails[idx] = 0;
-                            // Keep core PIDs (RPM, MAP) alive via cooldown; retry after ~3s
-                            pid_cooldown[idx] = if idx <= 1 { 25 } else { 60 };
-                        }
-                    }
-                }
+        // Unified dynamic priority polling loop driven by the active dashboard panel bitmask
+        let active_mask = priority_pid_mask.load(Ordering::Relaxed);
+        for idx in 0..probe_table.len() {
+            if use_kline_21a0 && (idx == 0 || idx == 1) {
+                continue;
             }
-        }
-
-        if pid_enabled[3] && pid_cooldown[3] == 0 {
-            match driver.request_payload(&[0x01, 0x0D], Some(1), now_ms).await {
-                Ok((_, p)) => {
-                    if let Ok(v) = eval_rpn(spd_def.rpn, p, Some(&lvc), Some(&mut vars), dt_sec) {
-                        if is_sane_pid_value(0x0D, v) {
-                            slots[slot::SPEED_KMH] = v;
-                            lvc.write(sensor_id::VSS_KMH, v, now_ms, FLAG_VALID);
-                            pid_fails[3] = 0;
-                            match accel.update(v, now_ms) {
-                                AccelState::Finished {
-                                    time_0_100_kmh_ms,
-                                    time_0_60_mph_ms,
-                                } => {
-                                    best_0_100_s = time_0_100_kmh_ms as f32 / 1000.0;
-                                    best_0_60_s = time_0_60_mph_ms as f32 / 1000.0;
-                                }
-                                _ => {}
-                            }
-                        }
-                    }
-                }
-                Err(_) => {
-                    pid_fails[3] = pid_fails[3].saturating_add(1);
-                    if pid_fails[3] >= 3 {
-                        pid_fails[3] = 0;
-                        pid_cooldown[3] = 25;
-                    }
-                }
+            if !should_poll_pid(idx, tick, active_mask) {
+                continue;
             }
-        }
-
-        if pid_enabled[4] && pid_cooldown[4] == 0 {
-            match driver.request_payload(&[0x01, 0x11], Some(1), now_ms).await {
-                Ok((_, p)) => {
-                    if let Ok(v) = eval_rpn(tps_def.rpn, p, Some(&lvc), Some(&mut vars), dt_sec) {
-                        if is_sane_pid_value(0x11, v) {
-                            slots[slot::TPS_PCT] = v;
-                            lvc.write(sensor_id::TPS_PCT, v, now_ms, FLAG_VALID);
-                            pid_fails[4] = 0;
-                        }
-                    }
-                }
-                Err(_) => {
-                    pid_fails[4] = pid_fails[4].saturating_add(1);
-                    if pid_fails[4] >= 3 {
-                        pid_fails[4] = 0;
-                        pid_cooldown[4] = 25;
-                    }
-                }
+            if pid_cooldown[idx] > 0 {
+                continue;
             }
-        }
 
-        // Medium tier sensors (every 8 ticks): ECT, IAT, Load, STFT, LTFT, Timing
-        if tick % 8 == 0 {
-            for idx in 5..11usize {
-                if !pid_enabled[idx] || pid_cooldown[idx] > 0 {
-                    continue;
-                }
-                let (pid, def, sid, sl) = probe_table[idx];
-                tick_ecu_tried = true;
-                match driver.request_payload(&[0x01, pid], Some(1), now_ms).await {
-                    Ok((_, p)) => {
-                        tick_ecu_ok = true;
-                        if let Ok(v) = eval_rpn(def.rpn, p, Some(&lvc), Some(&mut vars), dt_sec) {
-                            if is_sane_pid_value(pid, v) {
-                                slots[sl] = v;
-                                lvc.write(sid, v, now_ms, FLAG_VALID);
-                                pid_fails[idx] = 0;
-                            }
-                        }
-                    }
-                    Err(_) => {
-                        pid_fails[idx] = pid_fails[idx].saturating_add(1);
-                        if pid_fails[idx] >= 3 {
-                            pid_fails[idx] = 0;
-                            pid_cooldown[idx] = if idx == 5 { 25 } else { 60 };
-                        }
-                    }
-                }
-            }
-        }
-
-        // Slow tier sensors (every 30 ticks): Battery voltage (0142 / ATRV)
-        if tick % 30 == 0 {
-            if pid_enabled[11] && pid_cooldown[11] == 0 {
-                let (pid, def, sid, sl) = probe_table[11];
-                match driver.request_payload(&[0x01, pid], Some(1), now_ms).await {
-                    Ok((_, p)) => {
-                        if let Ok(v) = eval_rpn(def.rpn, p, Some(&lvc), Some(&mut vars), dt_sec) {
-                            if is_sane_pid_value(pid, v) {
-                                slots[sl] = v;
-                                lvc.write(sid, v, now_ms, FLAG_VALID);
-                                pid_fails[11] = 0;
-                            }
-                        }
-                    }
-                    Err(_) => {
-                        pid_fails[11] = pid_fails[11].saturating_add(1);
-                        if pid_fails[11] >= 3 {
-                            pid_fails[11] = 0;
-                            pid_cooldown[11] = 60;
-                            use_atrv = true;
-                        }
-                    }
-                }
-            } else {
+            if idx == 11 && !pid_enabled[11] {
                 // Always keep ATRV alive so alternator jump (12.4V -> 14.1V) shows immediately
                 if let Some(v) = driver.read_battery_voltage_atrv().await {
                     use_atrv = true;
                     slots[slot::BATTERY_VOLTS] = v;
                     lvc.write(sensor_id::CONTROL_MODULE_V, v, now_ms, FLAG_VALID);
                 }
+                continue;
             }
-            if pid_enabled[12] && pid_cooldown[12] == 0 {
-                let (pid, def, sid, sl) = probe_table[12];
-                match driver.request_payload(&[0x01, pid], Some(1), now_ms).await {
-                    Ok((_, p)) => {
-                        if let Ok(v) = eval_rpn(def.rpn, p, Some(&lvc), Some(&mut vars), dt_sec) {
-                            if is_sane_pid_value(pid, v) {
-                                slots[sl] = v;
-                                lvc.write(sid, v, now_ms, FLAG_VALID);
-                                pid_fails[12] = 0;
+
+            if !pid_enabled[idx] {
+                continue;
+            }
+
+            let (pid, def, sid, sl) = probe_table[idx];
+            tick_ecu_tried = true;
+            match driver.request_payload(&[0x01, pid], Some(1), now_ms).await {
+                Ok((_, p)) => {
+                    tick_ecu_ok = true;
+                    if let Ok(v) = eval_rpn(def.rpn, p, Some(&lvc), Some(&mut vars), dt_sec) {
+                        if is_sane_pid_value(pid, v) {
+                            slots[sl] = v;
+                            lvc.write(sid, v, now_ms, FLAG_VALID);
+                            pid_fails[idx] = 0;
+                            if idx == 3 {
+                                if let AccelState::Finished {
+                                    time_0_100_kmh_ms,
+                                    time_0_60_mph_ms,
+                                } = accel.update(v, now_ms)
+                                {
+                                    best_0_100_s = time_0_100_kmh_ms as f32 / 1000.0;
+                                    best_0_60_s = time_0_60_mph_ms as f32 / 1000.0;
+                                }
                             }
                         }
                     }
-                    Err(_) => {
-                        pid_fails[12] = pid_fails[12].saturating_add(1);
-                        if pid_fails[12] >= 3 {
-                            pid_fails[12] = 0;
-                            pid_cooldown[12] = 60;
+                }
+                Err(_) => {
+                    pid_fails[idx] = pid_fails[idx].saturating_add(1);
+                    if pid_fails[idx] >= 3 {
+                        pid_fails[idx] = 0;
+                        // Keep core PIDs (RPM, MAP, Speed, TPS, ECT) alive via short cooldown; retry after ~3s
+                        pid_cooldown[idx] = if matches!(idx, 0 | 1 | 3 | 4 | 5) {
+                            25
+                        } else {
+                            60
+                        };
+                        if idx == 11 {
+                            use_atrv = true;
                         }
                     }
                 }

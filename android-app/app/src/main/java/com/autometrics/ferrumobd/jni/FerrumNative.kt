@@ -73,6 +73,12 @@ object FerrumNative {
     external fun nativeClearDtcs(handle: Long): Boolean
     external fun nativeResetMapDefaults(handle: Long): Boolean
     external fun nativeScanAllSensors(handle: Long): Boolean
+    external fun nativeSetPriorityPidMask(handle: Long, mask: Int)
+
+    fun setPriorityPidMask(handle: Long, mask: Int) {
+        if (!isLoaded || handle == 0L) return
+        runCatching { nativeSetPriorityPidMask(handle, mask) }
+    }
 
     fun listProfiles(): List<VehicleProfileInfo> {
         if (!isLoaded) return FALLBACK_PROFILES

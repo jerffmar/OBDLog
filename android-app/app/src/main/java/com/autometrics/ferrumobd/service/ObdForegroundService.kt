@@ -1,5 +1,6 @@
 package com.autometrics.ferrumobd.service
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -7,6 +8,7 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationListener
@@ -17,9 +19,15 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
 import android.os.IBinder
+import androidx.core.content.ContextCompat
 import com.autometrics.ferrumobd.jni.FerrumNative
+import com.autometrics.ferrumobd.ui.AppSettingsStore
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -45,6 +53,18 @@ class ObdForegroundService : Service(), LocationListener {
     @Volatile
     private var baseUrl: String = ""
     @Volatile
+    private var email: String = ""
+    @Volatile
+    private var deviceId: String = ""
+    @Volatile
+    private var continuousGpsEnabled: Boolean = true
+    @Volatile
+    private var lastLocation: Location? = null
+    @Volatile
+    private var lastGpsFixMs: Long = 0L
+    @Volatile
+    private var lastStandaloneGpsUploadMs: Long = 0L
+    @Volatile
     private var syncOnlyMode: Boolean = false
     @Volatile
     private var nextRetryAtMs: Long = 0L
@@ -56,14 +76,39 @@ class ObdForegroundService : Service(), LocationListener {
         val db = SqliteUploadSpool(this)
         spool = db
         pendingUploadCount.set(db.count())
+        loadPersistedConfig()
         registerNetworkMonitor()
+    }
+
+    private fun loadPersistedConfig() {
+        val store = AppSettingsStore(this)
+        val settings = store.loadSettings()
+        val cloud = store.loadCloudConfig()
+        continuousGpsEnabled = settings.continuousGpsTracking
+        if (baseUrl.isBlank()) baseUrl = cloud.serverUrl.trimEnd('/')
+        if (email.isBlank()) email = cloud.email
+        if (deviceId.isBlank()) deviceId = cloud.deviceId
+        uploadEnabled = cloud.uploadEnabled
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_KEEP_ALIVE -> {
-                ensureForeground("OBDLog ativo — monitorando em segundo plano")
+                activeHandle = 0L
+                syncOnlyMode = false
+                loadPersistedConfig()
+                val statusText = if (continuousGpsEnabled) {
+                    "OBDLog ativo — rastreamento GPS contínuo"
+                } else {
+                    "OBDLog ativo — monitorando em segundo plano"
+                }
+                ensureForeground(statusText)
                 acquireKeepAliveWakeLock()
+                if (continuousGpsEnabled) {
+                    startGpsUpdates()
+                }
+                ensureWorkerRunning()
+                wakeWorker()
                 return START_STICKY
             }
             ACTION_STOP -> {
@@ -123,15 +168,29 @@ class ObdForegroundService : Service(), LocationListener {
         }
     }
 
+    private fun hasLocationPermission(): Boolean {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        return fine || coarse
+    }
+
     private fun ensureForeground(text: String) {
         ensureNotificationChannel()
         val notif = buildNotification(text)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notif,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
-            )
+            val type = if (hasLocationPermission()) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            } else {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+            }
+            val started = runCatching { startForeground(NOTIFICATION_ID, notif, type) }.isSuccess
+            if (!started) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notif,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+                )
+            }
         } else {
             startForeground(NOTIFICATION_ID, notif)
         }
@@ -180,16 +239,36 @@ class ObdForegroundService : Service(), LocationListener {
 
     @SuppressLint("MissingPermission")
     private fun startGpsUpdates() {
+        if (!hasLocationPermission()) return
         runCatching {
             val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
             locationManager = lm
+            runCatching { lm.removeUpdates(this) }
+
+            val lastGps = runCatching { lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) }.getOrNull()
+            val lastNet = runCatching { lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull()
+            val bestLast = listOfNotNull(lastGps, lastNet).maxByOrNull { it.time }
+            if (bestLast != null && lastLocation == null) {
+                lastLocation = bestLast
+            }
+
             if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 1f, this)
+                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 5_000L, 0f, this)
+            }
+            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 10_000L, 0f, this)
             }
         }
     }
 
     override fun onLocationChanged(location: Location) {
+        val now = System.currentTimeMillis()
+        if (location.provider == LocationManager.GPS_PROVIDER) {
+            lastGpsFixMs = now
+            lastLocation = location
+        } else if (now - lastGpsFixMs > 20_000L) {
+            lastLocation = location
+        }
         val h = activeHandle
         if (h != 0L && FerrumNative.isLoaded) {
             FerrumNative.nativeUpdateGps(h, location.latitude, location.longitude)
@@ -227,9 +306,10 @@ class ObdForegroundService : Service(), LocationListener {
         while (workerRunning.get()) {
             val db = spool ?: break
 
-            // 1) Capture current 1 Hz telemetry sample into persistent SQLite WAL spool
+            // 1) Capture current 1 Hz telemetry sample (or standalone 10s GPS fix) into SQLite WAL spool
             val h = activeHandle
             val url = baseUrl
+            val now = System.currentTimeMillis()
             if (uploadEnabled && h != 0L && url.isNotEmpty() && FerrumNative.isLoaded) {
                 val query = runCatching { FerrumNative.nativeGetLastUploadQuery(h) }.getOrDefault("")
                 if (query.isNotEmpty() && query != lastQueuedQuery) {
@@ -237,10 +317,21 @@ class ObdForegroundService : Service(), LocationListener {
                     db.enqueue(url, query)
                     pendingUploadCount.set(db.count())
                 }
+            } else if (h == 0L && continuousGpsEnabled && uploadEnabled &&
+                url.isNotEmpty() && email.isNotEmpty() && deviceId.isNotEmpty() &&
+                now - lastStandaloneGpsUploadMs >= 10_000L
+            ) {
+                val loc = lastLocation
+                if (loc != null && (loc.latitude != 0.0 || loc.longitude != 0.0)) {
+                    lastStandaloneGpsUploadMs = now
+                    val speedKmh = if (loc.hasSpeed()) (loc.speed * 3.6f).coerceAtLeast(0f) else 0f
+                    val query = formatStandaloneGpsUploadQuery(email, deviceId, now, loc.latitude, loc.longitude, speedKmh)
+                    db.enqueue(url, query)
+                    pendingUploadCount.set(db.count())
+                }
             }
 
             // 2) Auto-flush pending offline rows whenever internet is available
-            val now = System.currentTimeMillis()
             val pending = pendingUploadCount.get()
             if (pending > 0 && isNetworkOnline.get() && now >= nextRetryAtMs) {
                 val result = SpoolFlusher.drainBatch(db, batchSize = 20) { item ->
@@ -259,7 +350,7 @@ class ObdForegroundService : Service(), LocationListener {
             }
 
             // If launched solely to drain offline queue while parked, stop once drained or offline
-            if (syncOnlyMode && (pendingUploadCount.get() == 0 || !isNetworkOnline.get())) {
+            if (syncOnlyMode && !continuousGpsEnabled && (pendingUploadCount.get() == 0 || !isNetworkOnline.get())) {
                 stopSelf()
                 break
             }
@@ -352,6 +443,24 @@ class ObdForegroundService : Service(), LocationListener {
         val uploadErrCount = AtomicInteger(0)
         val pendingUploadCount = AtomicInteger(0)
         val isNetworkOnline = AtomicBoolean(false)
+
+        fun formatStandaloneGpsUploadQuery(
+            email: String,
+            deviceId: String,
+            nowMs: Long,
+            lat: Double,
+            lon: Double,
+            speedKmh: Float,
+        ): String {
+            val dayStamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(nowMs))
+            val encEmail = URLEncoder.encode(email, "UTF-8")
+            val encDev = URLEncoder.encode(deviceId, "UTF-8")
+            val encSess = URLEncoder.encode("gps_${deviceId}_$dayStamp", "UTF-8")
+            val spdStr = "%.2f".format(Locale.US, speedKmh.coerceAtLeast(0f))
+            val latStr = "%.6f".format(Locale.US, lat)
+            val lonStr = "%.6f".format(Locale.US, lon)
+            return "/OBDLog/upload?eml=$encEmail&id=$encDev&session=$encSess&time=$nowMs&kff100c=0.00&kff1001=$spdStr&lat=$latStr&lon=$lonStr"
+        }
 
         fun refreshPendingCount(context: Context): Int {
             val db = SqliteUploadSpool(context)
